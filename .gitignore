@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Poetry / venv
+.venv/
+poetry.lock
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+

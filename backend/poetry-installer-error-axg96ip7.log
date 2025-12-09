@@ -1,0 +1,8 @@
+dyld[56450]: Library not loaded: @executable_path/../Python3
+  Referenced from: /Users/jimmcneely/Library/Application Support/pypoetry/venv/bin/python3
+  Reason: tried: '/Users/jimmcneely/Library/Application Support/pypoetry/venv/bin/../Python3' (no such file), '/usr/local/lib/Python3' (no such file), '/usr/lib/Python3' (no such file)
+
+Traceback:
+
+  File "<stdin>", line 937, in main
+  File "<stdin>", line 576, in run

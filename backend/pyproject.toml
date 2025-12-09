@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "sentinel-waf-backend"
+version = "0.1.0"
+description = "Sentinel WAF backend API and analysis engine"
+authors = ["Jim McNeely <jim@envisiondata.com>"]
+license = "Proprietary"
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.12"
+fastapi = "^0.124.0"
+uvicorn = {extras = ["standard"], version = "^0.38.0"}
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
