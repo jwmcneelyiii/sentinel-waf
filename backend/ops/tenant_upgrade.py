@@ -26,7 +26,7 @@ from lib.var import DB_CONNECT
 # =========================
 PROFILE = "dev"          # dev | stg | prd
 GLOBAL_DB = "g_sw"       # global schema name
-ALEMBIC_INI = f"alembic/tenant/{PROFILE}.ini"
+ALEMBIC_INI = f"alembic/tenant/alembic.ini"
 
 # Optional: if you want to filter to certain tenants only
 ONLY_TENANTS: List[str] | None = None   # e.g. ["t_env", "t_tn"]
@@ -74,7 +74,7 @@ def run_alembic_upgrade(dbname: str) -> None:
         "-c",
         ALEMBIC_INI,
         "-x",
-        f"profile={PROFILE}",
+        f"pipe={PROFILE}",
         "-x",
         f"dbname={dbname}",
         "upgrade",
