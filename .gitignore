@@ -17,3 +17,4 @@ poetry.lock
 
 # SentinelWAF
 backend/lib/var.py
+backend/ops/ddl_spec.py

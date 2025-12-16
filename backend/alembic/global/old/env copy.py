@@ -9,6 +9,14 @@ from alembic import context
 # access to the values within the .ini file in use.
 config = context.config
 
+import os
+
+# Expand environment variables in sqlalchemy.url
+url = config.get_main_option("sqlalchemy.url")
+if url:
+    config.set_main_option("sqlalchemy.url", os.path.expandvars(url))
+
+
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
