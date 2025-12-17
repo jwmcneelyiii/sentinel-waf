@@ -1,0 +1,49 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3ListLogBucketPrefix",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::<LOG_BUCKET_NAME>",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "<LOG_PREFIX>*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "S3ReadLogObjects",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::<LOG_BUCKET_NAME>/<LOG_PREFIX>*"
+    },
+    {
+      "Sid": "WAFReadForTroubleshooting",
+      "Effect": "Allow",
+      "Action": [
+        "wafv2:GetIPSet",
+        "wafv2:GetRegexPatternSet",
+        "wafv2:GetWebACL",
+        "wafv2:ListIPSets",
+        "wafv2:ListRegexPatternSets",
+        "wafv2:ListWebACLs"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "WAFUpdateSpecificManagedSetsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "wafv2:UpdateIPSet",
+        "wafv2:UpdateRegexPatternSet"
+      ],
+      "Resource": [
+        "<IP_SET_ARN>",
+        "<REGEX_PATTERN_SET_ARN>"
+      ]
+    }
+  ]
+}
