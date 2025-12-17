@@ -18,3 +18,6 @@ poetry.lock
 # SentinelWAF
 backend/lib/var.py
 backend/ops/ddl_spec.py
+**/scratch/ # Ignore all scratch directories
+backend/scratch/ # local-only (contains sensitive ARNs)
+

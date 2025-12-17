@@ -12,6 +12,7 @@ fastapi = "^0.124.0"
 uvicorn = {extras = ["standard"], version = "^0.38.0"}
 alembic = "^1.17.2"
 sqlalchemy = "^2.0.45"
+boto3 = "^1.42.11"
 
 
 [build-system]
