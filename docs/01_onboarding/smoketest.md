@@ -1,4 +1,7 @@
 # SentinelWAF Integration Smoketest
+*Audience:** SentinelWAF operator  
+**Last updated:** 2025-03-xx  
+**Purpose:** Verify required AWS resources and permissions before ingestion
 
 This script validates a **full end-to-end SentinelWAF integration** for a single customer environment.
 
