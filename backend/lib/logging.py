@@ -43,6 +43,9 @@ def _utc_now_iso() -> str:
     dt = datetime.now(timezone.utc)
     return dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
+def _utc_now_human() -> str:
+    dt = datetime.now(timezone.utc)
+    return dt.strftime("%m-%d %H:%M:%S")
 
 _RESERVED = {"service", "env", "pipe", "tenant", "run_id", "request_id"}
 
@@ -105,17 +108,18 @@ class JsonFormatter(logging.Formatter):
 
 class HumanFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        ts = _utc_now_iso()
+        # ts = _utc_now_iso()
+        ts = _utc_now_human()
         level = record.levelname
 
         ctx_parts = []
         for k, label in (
-            ("service", "svc"),
             ("env", "env"),
             ("pipe", "pipe"),
             ("tenant", "tenant"),
             ("run_id", "run"),
             ("request_id", "req"),
+            ("service", "svc"),
         ):
             v = getattr(record, k, None)
             if v not in (None, ""):
@@ -130,7 +134,8 @@ class HumanFormatter(logging.Formatter):
             items = [f"{k}={merged[k]}" for k in sorted(merged.keys())]
             extra_txt = " " + " ".join(items)
 
-        line = f"{ts} {level:<5} {record.name}"
+        # line = f"{ts} {level:<5} {record.name}"
+        line = f"{ts} {level:<5}"
         if ctx:
             line += f" [{ctx}]"
         line += f" {msg}{extra_txt}"

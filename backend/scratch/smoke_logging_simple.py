@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-from backend.lib.logging import get_logger, bind_context, clear_context
+from lib.logging import get_logger, bind_context, clear_context
 
 def main():
     log = get_logger(
         service="sentinelwaf",
         env="dev",
         pipe="smoke_simple",
-        json_logs=False,
+        json_logs=True,
         # run_id= None,
     )
 

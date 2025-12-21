@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import time
 
-from backend.lib.runner import run_job
-from backend.lib.logging import bind_context, clear_context
+from lib.runner import run_job
+from lib.logging import bind_context, clear_context
 
 
 # -----------------------------
