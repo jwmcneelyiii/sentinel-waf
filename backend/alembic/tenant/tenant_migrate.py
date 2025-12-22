@@ -2,6 +2,9 @@
 """
 Run tenant Alembic migrations (upgrade/downgrade) across all active tenants.
 
+Intended to be run from the project root:
+python -m backend.alembic.tenant.tenant_migrate --pipe dev
+
 Named CLI args only:
   --pipe   dev | stg | prd
   --mode   upgrade | downgrade
@@ -31,7 +34,7 @@ DEFAULT_MODE = "upgrade"
 DEFAULT_TARGET = "head"
 
 GLOBAL_DB = "g_sw"
-ALEMBIC_INI = "alembic/tenant/alembic.ini"
+ALEMBIC_INI = "backend/alembic/tenant/alembic.ini"
 
 ONLY_TENANTS: Optional[List[str]] = None
 
