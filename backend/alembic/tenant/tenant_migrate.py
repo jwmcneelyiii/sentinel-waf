@@ -109,7 +109,6 @@ def run_for_tenant(dbname: str, pipe: str, mode: str, target: str) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="python -m ops.tenant_migrate",
         description="Run Alembic tenant migrations across all active tenant schemas.",
     )
 
