@@ -20,7 +20,7 @@ from typing import List, Optional
 
 import pymysql
 
-from lib.var import DB_CONNECT
+from backend.lib.var import DB_CONNECT
 
 
 # =========================

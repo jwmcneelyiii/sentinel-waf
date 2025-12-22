@@ -11,8 +11,8 @@ Run in VS Code debugger:
 
 from __future__ import annotations
 
-from lib.runner import run_job
-from lib.errors import RetryableError, SkipItemError, AbortJobError
+from backend.lib.runner import run_job
+from backend.lib.errors import RetryableError, SkipItemError, AbortJobError
 
 
 # Toggle one of these modes to see behavior.

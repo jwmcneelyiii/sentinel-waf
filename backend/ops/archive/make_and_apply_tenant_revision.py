@@ -51,7 +51,7 @@ if str(_BACKEND_DIR) not in _sys.path:
     _sys.path.insert(0, str(_BACKEND_DIR))
 
 
-from lib.var import DB_CONNECT  # noqa: E402
+from backend.lib.var import DB_CONNECT  # noqa: E402
 from ops.archive.ddl_spec import MESSAGE, UP_SQL, DOWN_SQL  # noqa: E402
 
 

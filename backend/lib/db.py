@@ -1,5 +1,5 @@
 import pymysql
-from lib.var import DB_CONNECT
+from backend.lib.var import DB_CONNECT
 
 
 def mysql_connect(env: str, database: str):

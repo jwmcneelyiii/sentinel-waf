@@ -6,13 +6,13 @@ from pathlib import Path
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-# Ensure backend/ is on sys.path so "from lib.var import DB_CONNECT" works
+# Ensure backend/ is on sys.path so "from backend.lib.var import DB_CONNECT" works
 # env.py is at: backend/alembic/global/env.py
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from lib.var import DB_CONNECT  # noqa: E402
+from backend.lib.var import DB_CONNECT  # noqa: E402
 
 config = context.config
 

@@ -21,8 +21,8 @@ from dataclasses import dataclass
 from uuid import uuid4
 from typing import Callable, Optional, Mapping, Any, Dict
 
-from lib.logging import BoundLogger, get_logger
-from lib.errors import (
+from backend.lib.logging import BoundLogger, get_logger
+from backend.lib.errors import (
     AbortJobError,
     ErrorPolicy,
     RetryableError,

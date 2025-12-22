@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional, Dict, Any
 
 # Your repo libs
-from lib.runner import (
+from backend.lib.runner import (
     run_job,
     EXIT_OK,
     EXIT_FAILED,
@@ -36,15 +36,15 @@ from lib.runner import (
     EXIT_ABORTED,
     RunContext,
 )
-from lib.errors import (
+from backend.lib.errors import (
     AbortJobError,
     ErrorPolicy,
     RetryableError,
     SkipItemError,
 )
-from lib.logging import BoundLogger
+from backend.lib.logging import BoundLogger
 
-from lib.var import RUNNER_DEFAULTS as RUNNER
+from backend.lib.var import RUNNER_DEFAULTS as RUNNER
 
 
 # -----------------------------------------------------------------------------

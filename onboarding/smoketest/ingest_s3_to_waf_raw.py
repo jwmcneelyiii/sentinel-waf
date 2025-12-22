@@ -38,7 +38,7 @@ repo_root = Path(__file__).resolve().parents[2]
 backend_dir = repo_root / "backend"
 sys.path.insert(0, str(backend_dir))
 
-from lib.db import mysql_connect  # uses DB_CONNECT from lib.var
+from backend.lib.db import mysql_connect  # uses DB_CONNECT from backend.lib.var
 
 
 # =========================

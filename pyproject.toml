@@ -5,6 +5,7 @@ description = "Sentinel WAF backend API and analysis engine"
 authors = ["Jim McNeely <jim@envisiondata.com>"]
 license = "Proprietary"
 readme = "README.md"
+packages = [{ include = "backend" }]
 
 [tool.poetry.dependencies]
 python = "^3.12"
@@ -16,6 +17,16 @@ boto3 = "^1.42.11"
 pymysql = "^1.1.2"
 
 
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.0.2"
+
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "-q"
+filterwarnings = [
+  "ignore:.*urllib3 v2 only supports OpenSSL.*:Warning",
+]

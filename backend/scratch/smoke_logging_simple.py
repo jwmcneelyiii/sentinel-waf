@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from lib.logging import get_logger, bind_context, clear_context
+from backend.lib.logging import get_logger, bind_context, clear_context
 
 def main():
     log = get_logger(
