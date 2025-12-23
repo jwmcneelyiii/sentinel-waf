@@ -24,7 +24,7 @@ from backend.lib.ingest.waf_ingest import (
 )
 
 # =========================
-# ALL_CAPS CONFIG (no CLI)
+# STATIC VARIABLES
 # =========================
 
 RUNNER: Mapping[str, Any] = {
@@ -35,7 +35,7 @@ RUNNER: Mapping[str, Any] = {
     # "json_logs": False,
 }
 
-TENANT_SCHEMA = "t_env"
+TENANT_SCHEMA = "t_env" # will come from global tenants table passed to this from motherlode script
 
 # Hour selection bounds
 LOOKBACK_HOURS = 72
@@ -46,6 +46,9 @@ MAX_OBJECTS_PER_HOUR = 2500
 MAX_BYTES_PER_OBJECT = 50_000_000  # 50 MB cap per object (adjust later)
 BATCH_SIZE_ROWS = 500
 
+# =========================
+# HELPER FUNCTIONS
+# =========================
 
 def job(log: BoundLogger, ctx) -> int:
     _ = ctx

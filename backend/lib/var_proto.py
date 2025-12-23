@@ -3,23 +3,37 @@ This file should be copied to var.py and filled in with actual working values"""
 
 # backend/lib/var_proto.py
 
-# backend/lib/var_proto.py
-DB_CONNECT = {
+# Canonical pipeline identity for this process
+PIPELINE = "dev"  # dev | stg | prd
+
+PIPELINE_CONFIG = {
     "dev": {
+        "global_db_host": "dev-sw.db.internal",
+    },
+    "stg": {
+        "global_db_host": "stg-sw.db.internal",
+    },
+    "prd": {
+        "global_db_host": "prd-sw.db.internal",
+    },
+}
+
+DB_CONNECT = {
+    "dev-sw.db.internal": {
         "driver": "mysql+pymysql",
         "host": "127.0.0.1",
         "port": 3307,
         "user": "admin",
         "password": "password",
     },
-    "stg": {
+    "stg-sw.db.internal": {
         "driver": "mysql+pymysql",
         "host": "127.0.0.1",
         "port": 3308,
         "user": "admin",
         "password": "password",
     },
-    "prd": {
+    "prd-sw.db.internal": {
         "driver": "mysql+pymysql",
         "host": "127.0.0.1",
         "port": 3309,
