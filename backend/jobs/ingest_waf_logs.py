@@ -70,6 +70,7 @@ def job(log: BoundLogger, ctx) -> int:
             aws_region=env_cfg.aws_region,
             bucket=env_cfg.waf_s3_bucket,
             prefix_template=env_cfg.waf_s3_prefix_template,
+            role_arn=env_cfg.waf_role_arn,
         )
 
         summary = ingest_environment(

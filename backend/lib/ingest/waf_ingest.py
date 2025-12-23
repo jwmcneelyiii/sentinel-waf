@@ -27,6 +27,7 @@ import boto3
 import botocore
 
 from backend.lib.errors import RetryableError, AbortJobError, SkipItemError
+from backend.lib.aws_auth import assume_role_s3_client
 
 
 # -----------------------------------------------------------------------------
@@ -40,14 +41,19 @@ class EnvironmentCfg:
     aws_region: str
     waf_s3_bucket: str
     waf_s3_prefix_template: str
+    waf_role_arn: str
+    waf_role_external_id: str
 
 
 def load_active_environment_cfgs(*, db_conn) -> List[EnvironmentCfg]:
     sql = """
-        SELECT id, slug, aws_region, waf_s3_bucket, waf_s3_prefix_template
-        FROM environments
-        WHERE is_active = 1
-        ORDER BY id
+        SELECT
+      id, slug, aws_region,
+      waf_s3_bucket, waf_s3_prefix_template,
+      waf_role_arn, waf_role_external_id
+    FROM environments
+    WHERE is_active = 1
+    ORDER BY id
     """.strip()
 
     cur = db_conn.cursor()
@@ -55,7 +61,7 @@ def load_active_environment_cfgs(*, db_conn) -> List[EnvironmentCfg]:
     rows = cur.fetchall()
 
     out: List[EnvironmentCfg] = []
-    for (env_id, slug, aws_region, bucket, prefix_tmpl) in rows:
+    for (env_id, slug, aws_region, bucket, prefix_tmpl, role_arn, external_id) in rows:
         out.append(
             EnvironmentCfg(
                 environment_id=int(env_id),
@@ -63,6 +69,8 @@ def load_active_environment_cfgs(*, db_conn) -> List[EnvironmentCfg]:
                 aws_region=str(aws_region),
                 waf_s3_bucket=str(bucket),
                 waf_s3_prefix_template=str(prefix_tmpl),
+                waf_role_arn=str(role_arn),
+                waf_role_external_id=str(external_id),
             )
         )
     return out
@@ -103,7 +111,12 @@ def ingest_environment(
 
     Returns a dict summary for logging.
     """
-    s3 = boto3.client("s3", region_name=env_cfg.aws_region)
+    s3 = assume_role_s3_client(
+        aws_region=env_cfg.aws_region,
+        role_arn=env_cfg.waf_role_arn,
+        external_id=env_cfg.waf_role_external_id,
+        session_name=f"sw-ingest-env-{env_cfg.environment_id}",
+    )
 
     hours = compute_target_hours(
         db_conn=db_conn,
