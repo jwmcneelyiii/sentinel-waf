@@ -1,0 +1,69 @@
+SYSTEM LAW:
+- Only run_job() classifies failures.
+- Helpers MUST NOT catch broad exceptions.
+- Helpers raise RetryableError | SkipItemError | AbortJobError or let crash.
+
+LOGGING:
+- Use get_logger(service, env, pipe, tenant?, run_id?, json_logs?)
+- Stdout only.
+- bind_context()/clear_context() for scoped fields.
+- log.info("msg", k=v) → structured event fields.
+- log.exception ONLY for unexpected fatal errors.
+- Reserved: service, env, pipe, tenant, run_id, request_id.
+
+ERRORS:
+- RetryableError → retry (bounded)
+- SkipItemError → exit 10 (safe skip)
+- AbortJobError → exit 20
+- Other Exception → exit 2 (fatal)
+- ErrorPolicy controls backoff; only runner uses it.
+
+RUNNER:
+- run_job(runner=dict, job_fn, error_policy?)
+- runner REQUIRED: service, env, pipe
+- runner OPTIONAL: tenant, json_logs
+- Unknown keys rejected.
+- Job signature: job(log, ctx) -> int
+- Runner emits start + final hero line always.
+- Exit codes: 0 OK | 2 FAILED | 10 SKIPPED | 20 ABORTED
+
+DB:
+- mysql_connect(env, database)
+- env must exist in DB_CONNECT
+- database schema explicit
+- One connection per job
+- RDS-proxy safe (no temp tables, no session state)
+
+CONFIG:
+- var.py is the ONLY config source.
+- var.py may read env / secrets.
+- No other module reads env vars.
+- Future Secrets Manager integration happens ONLY in var.py.
+
+JOBS:
+- Thin entrypoint.
+- ALL_CAPS config.
+- No CLI args.
+- Runner owns lifecycle.
+- Enforce cost guardrails.
+- Idempotent reprocessing.
+
+TABLES:
+- ingest_hours: PK(environment_id, hour_utc), status enum, counters, timestamps.
+- waf_raw: immutable, UNIQUE(event_hash), indexed, raw_json preserved.
+
+TERMS:
+- pipeline/pipe = SentinelWAF lifecycle (dev|stg|prd)
+- environment/env = customer unit (site/WAF); belongs to tenant
+- tenant = customer account; one schema per tenant
+- schema/db_schema = MySQL schema (NOT host)
+- db_host/host = MySQL server endpoint
+- connect_key = selects DB config (dev|stg|prd)
+- runner = job execution identity (service/env/pipe/tenant?)
+- job = function run inside run_job()
+- run_id = per-run correlation ID
+- raw = immutable ingested data
+- flattened = parsed/derived data
+- ingest_hour = (environment_id, hour_utc)
+- recommendation = suggested WAF action; may be auto-approved by preference,
+but MUST always be reviewable, auditable, and reversible by a human

@@ -1,0 +1,785 @@
+.
+├── .git
+│   ├── COMMIT_EDITMSG
+│   ├── FETCH_HEAD
+│   ├── HEAD
+│   ├── ORIG_HEAD
+│   ├── REBASE_HEAD
+│   ├── config
+│   ├── description
+│   ├── hooks
+│   │   ├── applypatch-msg.sample
+│   │   ├── commit-msg.sample
+│   │   ├── fsmonitor-watchman.sample
+│   │   ├── post-update.sample
+│   │   ├── pre-applypatch.sample
+│   │   ├── pre-commit.sample
+│   │   ├── pre-merge-commit.sample
+│   │   ├── pre-push.sample
+│   │   ├── pre-rebase.sample
+│   │   ├── pre-receive.sample
+│   │   ├── prepare-commit-msg.sample
+│   │   ├── push-to-checkout.sample
+│   │   └── update.sample
+│   ├── index
+│   ├── info
+│   │   └── exclude
+│   ├── logs
+│   │   ├── HEAD
+│   │   └── refs
+│   │       ├── heads
+│   │       └── remotes
+│   ├── objects
+│   │   ├── 00
+│   │   │   └── ee5075912e74bd410621fcbd45eeb2dca3f601
+│   │   ├── 01
+│   │   │   └── 112283d91e05a0d3ceae4a8685fe4c04f98580
+│   │   ├── 02
+│   │   │   ├── 0967d21a18f90adfa67e342c42d3fd2bf328c8
+│   │   │   └── 45778753d6f458d24d0e61d48d67d622e1f33b
+│   │   ├── 03
+│   │   │   ├── 5162c2e3be5fd5ccaded1fc5fa0751cc11e8cd
+│   │   │   └── 673452e0fa3aed9e9f3d551a3b03fa5ba51ca1
+│   │   ├── 04
+│   │   │   └── e76bf48957c4fa910cad17f84e6c80769e7a6d
+│   │   ├── 05
+│   │   │   ├── 60db94329b7367c561e58a9446566edfacfacc
+│   │   │   └── dfa094f64edf3788eabc9ddf8f9b9174e07cf6
+│   │   ├── 06
+│   │   │   └── 74ccbdc5b308b4e86641a982859915179b2282
+│   │   ├── 07
+│   │   │   ├── 49e308ba757a2f0873cd5158b08f67197f5ce2
+│   │   │   └── b631d76a81d59e368e64429bc88d2b1fb6a209
+│   │   ├── 09
+│   │   │   └── e5333e65d04c93a1e33b73497408c6a2ca075f
+│   │   ├── 0a
+│   │   │   ├── d35750fe637cc4da8f2af8464cc43db9da2542
+│   │   │   └── e5311e3ca06040ac1f8b4c0fd7458744529d20
+│   │   ├── 0b
+│   │   │   └── 28625645262acf0a1dab748a202cea1734908e
+│   │   ├── 0c
+│   │   │   └── 37e1b08c0b98d12f1bed30f1df5003745bd785
+│   │   ├── 0e
+│   │   │   ├── 46f30f4e0cd42f540fea5a58f1d7528ad59ca7
+│   │   │   ├── ad240d2dcae8c0097798e218d48d76f1b932a3
+│   │   │   └── db39a561dbd0094ddee5948799dde66aa53a3b
+│   │   ├── 10
+│   │   │   ├── 74cd523449201f7ce1ecb1e41aae55b8d630df
+│   │   │   └── f20953d8dcaa6993f466b9409c89132e7969ba
+│   │   ├── 11
+│   │   │   ├── 016301e749297acb67822efc7974ee53c905c6
+│   │   │   ├── 494bc18911bd647af7d43aa58ea4d86e5afdce
+│   │   │   ├── d3f0cee764b212f25f53c63153cbbf4c525c1d
+│   │   │   └── d987562006a4661e4a58a541f9c060c359ae4e
+│   │   ├── 12
+│   │   │   └── 5092c788d3717dd88b11e92e68011115d96400
+│   │   ├── 15
+│   │   │   └── eb1af376353e72fc31c28e4bb2fa68b3ad0357
+│   │   ├── 16
+│   │   │   └── 8634a8a1e1e270ae62eda36d3013fd57662b0d
+│   │   ├── 17
+│   │   │   └── 66520dd2f74c2737033f7a9e5bfae2b965cbba
+│   │   ├── 18
+│   │   │   ├── 2a8bbfe21adc5e6ad42bca97c559827efdfb55
+│   │   │   ├── 385e504be051fd6bc149f3822d524fd4423ff7
+│   │   │   ├── 4e4da264844bfcb09df932268ade97bdac51ea
+│   │   │   └── 5909571112791518940ab881a71fffc50b1c93
+│   │   ├── 19
+│   │   │   └── 799b8c5e528ca41a037160b987aec0ba216d6a
+│   │   ├── 1a
+│   │   │   ├── 01538f49f215df8f40dd25d7870d05175f326c
+│   │   │   └── fddb8c11fcd27336fd8b6158abf456a7f0ff8f
+│   │   ├── 1b
+│   │   │   ├── a6f908852014035c99fcfdbb28dcc0263433d8
+│   │   │   └── dfd4e649318311b38742cc22b1755ea2da2ebe
+│   │   ├── 1d
+│   │   │   └── 39bca686378d46428c7f3c4c33899bcf725a64
+│   │   ├── 1e
+│   │   │   └── 50627ede319da2061f7ad5c37cc3ee5df455f6
+│   │   ├── 1f
+│   │   │   └── a38fbb14093ac3c80e3684c9c7efd8fadb57ba
+│   │   ├── 20
+│   │   │   ├── 2d6f8551623b83e9be0f96cae403e6ca52211d
+│   │   │   └── 4eaab8ad375ec5bc292e79826a742dc6fdfe6e
+│   │   ├── 21
+│   │   │   └── 2e4babcebf2f710fa6903988b47b5437281de3
+│   │   ├── 22
+│   │   │   └── 553559f7803622e48c9cc7c62f963698f0bbf1
+│   │   ├── 25
+│   │   │   └── fa33329aa7fc1b788e9b01303d4c0b41b5a537
+│   │   ├── 26
+│   │   │   └── 3df8a033aafca2d75dc43631a01355288c0c50
+│   │   ├── 28
+│   │   │   ├── 71e105f6dc025deeb067c166dc24a66b70230d
+│   │   │   └── d85fe372331fcdb2b28aebec304508f3dc1698
+│   │   ├── 29
+│   │   │   └── 57c9b46ae4196579123da33b1e27df9012910f
+│   │   ├── 2a
+│   │   │   ├── 55bc06b4fd72d8ddbf60c6ae1f628e6cb7b14a
+│   │   │   └── 699d5162c8c69300084298052a7653e373baf9
+│   │   ├── 2b
+│   │   │   └── b84475e263961351914d64710d0d7cb1e42d6b
+│   │   ├── 2c
+│   │   │   └── eb61c5c288466713be4f612b8cafbb488bde4a
+│   │   ├── 2e
+│   │   │   └── b0388eb46d2fc968a38d5ddf12ba2fbb8d11d0
+│   │   ├── 2f
+│   │   │   └── 60fafce6affd089ebe01d797a5f22abe2af1a6
+│   │   ├── 30
+│   │   │   ├── 3a33118d17f69404c3cd5fcd6d5a42913d1011
+│   │   │   ├── 8dc850852eee927df301d86d70cbd592d822ef
+│   │   │   └── 9284fe544c53b512dc77445731006666fd12b3
+│   │   ├── 31
+│   │   │   ├── 64d7c906b53a29f4eb9b68980350df8f6225e5
+│   │   │   └── fc4951bfbbd7898f024e7c83dfbccae79236c5
+│   │   ├── 32
+│   │   │   └── 4000af5767129e650d075de0e7482449d36496
+│   │   ├── 33
+│   │   │   └── 361bc33854cad44f87cd9fe499fec0328e0844
+│   │   ├── 34
+│   │   │   ├── 3b1bca0ec91f4281d710d79c6064b34609c917
+│   │   │   ├── 4861da23cc0eacf19ed8f60d257c027a27640c
+│   │   │   ├── 51e2e9b146acdcfcd2f1e7b186f633da89567e
+│   │   │   ├── 7c2d95f1ce5df8095481c06dd027d02cafa14b
+│   │   │   └── c33aeab60253060c7ffead2b35690e86881643
+│   │   ├── 35
+│   │   │   ├── 21c8edc5166ca4e49d7cfaaf797504dbdcf84c
+│   │   │   └── 6a931a2c31287119860918ffd8cef8c2c65446
+│   │   ├── 36
+│   │   │   ├── 112a3c68590d6a8e07fea0ce70a5afb38c951a
+│   │   │   └── 894ae0c43460a81740caa23478ce02524b27e2
+│   │   ├── 37
+│   │   │   ├── 514b458e78b68fc8ce6455d5c8054c8e446a44
+│   │   │   ├── 8c7b875b952dc7a6f6fed9b96595d8483e3c65
+│   │   │   └── 8f4e1f20a0dc5f5c23a57f9b5ca21d194e64ac
+│   │   ├── 38
+│   │   │   └── fec2a32ac5488d09b0e26ee796bcc9cf55c1ad
+│   │   ├── 39
+│   │   │   ├── 947e2290119b838da6d9b066b45ab7c89dc886
+│   │   │   └── c4c0c2ccb5bebeb4bbc55e371c9911f1691de5
+│   │   ├── 3a
+│   │   │   ├── 1a0b45137bdbd8b1931311cc1c8f856acd4775
+│   │   │   ├── 3c4d1183cfae9d49ba6cea4a4177e4231602c4
+│   │   │   ├── 6a4eff1994122bc77452d17bbdc6905a50f944
+│   │   │   └── 75ffd058a9ad07228902590b37504f559231e8
+│   │   ├── 3b
+│   │   │   ├── 017a8c39e631b48557f69c1e58814dfb3c9b55
+│   │   │   └── e775c8c5efba0d94e07a3648df86d11c5cb227
+│   │   ├── 3c
+│   │   │   ├── 1967fe90a44f67c2d0149a845aa9f78d2e6dc4
+│   │   │   └── dcbc3c6cfa5e781f9d4cdd535c98c7bdfbb8cc
+│   │   ├── 3e
+│   │   │   ├── 02bf09c2062dc5342cdfb18faed6165ec766de
+│   │   │   ├── 929baad2c2b9650fb2655bce3debb52e41ca5b
+│   │   │   └── e7ce1e47183dfa190b2aea1508609082bc7188
+│   │   ├── 41
+│   │   │   └── 8ae47ad120aa2a5bb290485e8fe003e4fe37bc
+│   │   ├── 42
+│   │   │   └── dce799d85eb8f5a36b1278a06402195be9ea0f
+│   │   ├── 43
+│   │   │   ├── e9269c98f6d3a4f44982aab04bd334e3d12916
+│   │   │   └── ef751c4f9d4141ad036bcfd7492fc7e242539c
+│   │   ├── 44
+│   │   │   └── 0249c8ed767051d19e3668b1e41f9b8e785277
+│   │   ├── 45
+│   │   │   └── a845da5c2e5c47a77801e97ba27e68ff685e99
+│   │   ├── 46
+│   │   │   └── b9ebfec725932020325b5ea1dc2d233f0f078d
+│   │   ├── 48
+│   │   │   └── 6ec9d7aa0841abcd447fd5a265ef1e9e0f7cb5
+│   │   ├── 49
+│   │   │   ├── a03e087f01ed24c6ccfb3d6b0a0a7c08b59d33
+│   │   │   ├── e466c65c4dd8d564b6a2e15b5022d4c245c63c
+│   │   │   └── ed9218516a2d0ccf63147a66695123fc2e1222
+│   │   ├── 4b
+│   │   │   ├── 0ab2ecc4fe4ee39949734ca7f7ac36acd30e81
+│   │   │   ├── 6bdad5ec984332642794f74aae56452f136875
+│   │   │   └── 825dc642cb6eb9a060e54bf8d69288fbee4904
+│   │   ├── 4c
+│   │   │   ├── 2601a778f148a2bdb31ca229cd1206e5982fb7
+│   │   │   └── 42b6958f4062b8a619e779fa5bf26cd8d47cc3
+│   │   ├── 4d
+│   │   │   ├── 3ac9ff821b825c9f8b123d8e3c9bf2afd2d67a
+│   │   │   └── 7d59c99f10ea535f0afc89e2baa53f9e22acca
+│   │   ├── 51
+│   │   │   ├── 03caac1e097219524f19519b605e3510fcbbbf
+│   │   │   ├── d675cc2630af9850693d5b0f8c5958b1805b10
+│   │   │   └── fe9e59b7d5fb24fc57ff601c79439d44c792e3
+│   │   ├── 52
+│   │   │   ├── 608f7a1d9a96546527ebaf5463b8294ad4483c
+│   │   │   └── 900e5ce52f003bffb74bb69173e777013e9f57
+│   │   ├── 53
+│   │   │   └── 0bf07bc5bf038e1560e6521966b5850672e2fa
+│   │   ├── 54
+│   │   │   └── 765496c578964f2936b84030c3b81586e75e6b
+│   │   ├── 55
+│   │   │   ├── 28ec6ad0cc34bae07cb498daa2d5752140d168
+│   │   │   ├── 514a555042cb992d62d3517f575089cc1362f7
+│   │   │   └── 62637a17970ce99e63b2b0413074dfb6cea9bb
+│   │   ├── 56
+│   │   │   └── 7f56aa830b165c42d1c2e27978bf705c4d3568
+│   │   ├── 57
+│   │   │   └── cf9647dc1b9405228bdc9514af8f648ee50535
+│   │   ├── 58
+│   │   │   ├── 2ad50f4acc7a17bdde874fedcf58d389260732
+│   │   │   ├── 35b3a44b2e3698ae30ec71c6829732e4cef900
+│   │   │   ├── 7371fe9f33ffff62f196b07dc0824a9b222c9b
+│   │   │   └── 851743badcbe77758a167d0947f5a5e710e5c5
+│   │   ├── 59
+│   │   │   ├── 6c42b704b0c72b15dd2dbd2447a5cc6a0ebad6
+│   │   │   └── f91fd46504be03f9a0fb5a05c2ad59e8cfc06e
+│   │   ├── 5a
+│   │   │   ├── 01819023e1ce6315ecf2cb49c04cf9210d450c
+│   │   │   └── be09271e38d0cf36e3810acd84a651de6802ac
+│   │   ├── 5b
+│   │   │   └── 30ca6f01ff3dee95d4ad87b76661e61a75dfee
+│   │   ├── 5e
+│   │   │   ├── 17cfe01b0f55688a663d2855e1b2183081c277
+│   │   │   ├── b1ced7c31b040a1342aeb7b031f6caca2231a9
+│   │   │   ├── f422cdd1a0c09da1077003f61c09e0d668411d
+│   │   │   └── fecbf4803692a0ba6fcb25d653d8b5560efcc8
+│   │   ├── 5f
+│   │   │   ├── 3d7c5dde4117cb3824fdf3382434a7a4cc96b2
+│   │   │   └── f5e745b33b9c5fadc77a291882e918ac3343f7
+│   │   ├── 60
+│   │   │   └── bd3fc22b23a479c71ab009514e0f2fa375c68d
+│   │   ├── 61
+│   │   │   └── 0a17dcdb7ce55bae570a1d9c43d9280ca018e6
+│   │   ├── 62
+│   │   │   ├── 32cecb773aad25799e990318d66b581c4d6fd1
+│   │   │   ├── bc0781bdcdc72d9f3e3667abe77592d6b0ce36
+│   │   │   └── f931166a512c9e5cedcee46f6b5997f954a608
+│   │   ├── 63
+│   │   │   └── b7c92b89c3dffb0068c4229c0bdc0a0b54ca9b
+│   │   ├── 64
+│   │   │   ├── 1470aee3d723b058f9a2a886597633a198a50d
+│   │   │   ├── 67ddf551cd7760cf0fb6686beeb77d05b0ba64
+│   │   │   └── 9ef9cb1d9e2ddf641c2e323cc0a8a9c25658f2
+│   │   ├── 65
+│   │   │   ├── 27de160b5dbbe5dbe65ac94dc26c7dedb876a6
+│   │   │   ├── 96e18a1a96e3cde4d0b65d751997ecce9fd24b
+│   │   │   └── ea0e82b561a546f74844f15f77f5cbb542bf5e
+│   │   ├── 66
+│   │   │   └── 9de2ead573f170359455ff500140443ad3bd05
+│   │   ├── 68
+│   │   │   ├── 44b96674ef4d93f28c4ad66d7b8b7fdc24c183
+│   │   │   └── cda1523fb5415a0bab7ecb2212e0153e180380
+│   │   ├── 69
+│   │   │   └── aa44468279a68def739dde7ab5ba2f0d6839c8
+│   │   ├── 6a
+│   │   │   └── 7f463736beaac852f45f442294ccecb71d34e4
+│   │   ├── 6b
+│   │   │   └── 8522daee20835b906c4af01152bf480c4c3358
+│   │   ├── 6d
+│   │   │   └── 962b42f85f1ee106aa7ae9fa1a1d592f3bcbd4
+│   │   ├── 6f
+│   │   │   ├── 3ff06d35a73369075612c856d494b431485ab7
+│   │   │   └── c402f5569fe4c502e5ca48f5450b26406649d0
+│   │   ├── 70
+│   │   │   └── 1c12a708191a5143ca9f787588ee6e20e5f187
+│   │   ├── 73
+│   │   │   └── ef96f24f04191fe362c51e48101b95188ea6ea
+│   │   ├── 74
+│   │   │   └── 2cfa355bdf6dd133cc9daa0a0637e26eb30c0b
+│   │   ├── 75
+│   │   │   ├── 4049d47ad8a0899342a3b0e102606f1172a53f
+│   │   │   ├── 52417c76e4cf362b124050ff0abd2f49377c68
+│   │   │   ├── 6bf4ce281771e89aaa740fa67d1a6100fde1f3
+│   │   │   ├── a20886a21c0c10f5870727af75794514d9328b
+│   │   │   └── cb31439eda7ef7bf98689b5dcbf0c504411635
+│   │   ├── 76
+│   │   │   ├── d04942e5b925ed8055358c12206230cdbd9410
+│   │   │   └── d7ebe4549206ee9905be2369da9f99f7980283
+│   │   ├── 77
+│   │   │   ├── 7397ab969f19d2e84932a2decf32513a9d130c
+│   │   │   └── a4053410892929ea7d4e8bca75466399cc81a1
+│   │   ├── 78
+│   │   │   ├── 524908eb80a83facd090d9c538824ed3a5a058
+│   │   │   └── a70e190ed7a4a3087474896c66551fa1a3b194
+│   │   ├── 79
+│   │   │   └── 4cc81869dcc8f2a5bfcdaae2c0e27866ceb78d
+│   │   ├── 7a
+│   │   │   ├── 1b3b72bb0a9897557272b8f4600cedf78308a7
+│   │   │   └── 5ebfb1f7fd9e4726e35a55e94e602c4875496e
+│   │   ├── 7b
+│   │   │   ├── 9ec321d636011af72522742abce984666c835b
+│   │   │   └── b8b8e90f26ccb4365b7ab3862bfec2c8d22286
+│   │   ├── 7c
+│   │   │   ├── 59503f8b0014aca6b29f2fbbb9c586135eeb00
+│   │   │   ├── 59556573cb0e0ad29295bbce64eaa52c3f4668
+│   │   │   └── eb64fb9d4c82226e04b59c5520032da5e3f20b
+│   │   ├── 7d
+│   │   │   └── 42a5463256a081013e8690171e676f581c93fa
+│   │   ├── 7e
+│   │   │   └── 61f5d28fefe85da9f3d5282c621a33220a3461
+│   │   ├── 7f
+│   │   │   └── 607d7551212ebc0df78616acd611895da15580
+│   │   ├── 80
+│   │   │   └── 9089be1990c7327845bb248e9af795cdd5c251
+│   │   ├── 81
+│   │   │   ├── 0564c7a30798a9fae3bff34273ed98eda44dbb
+│   │   │   ├── 08aba93807945e6190bc7b9bacaff6737758c9
+│   │   │   ├── 2904ae421d6862872e1cf3f52c55c1694a7bcd
+│   │   │   └── 93d18696ee8f96c48d657b6b465ab7d52bf8d8
+│   │   ├── 83
+│   │   │   ├── ba39a626f12fbfd85dcc917d1583b391486d30
+│   │   │   └── bb4f4aed341de1d3f3992b470523382d382f16
+│   │   ├── 84
+│   │   │   ├── f39b1ebd2ce6a7bc6cf34a9914974dd2e2e142
+│   │   │   └── f6347c4dac0e604aa05188964f0f2139e02be8
+│   │   ├── 85
+│   │   │   ├── 0d7769dc27e653c861e91eb1cf8a6f4fafde29
+│   │   │   ├── dac3ba9a4b6c04671d63841e204bea42b9ba37
+│   │   │   └── ed74503c0391ec1efc25396cedc0d5cf99bfde
+│   │   ├── 87
+│   │   │   └── 6ef9882184d52a665d5a20636536fb975ddf0a
+│   │   ├── 88
+│   │   │   ├── 901d3efe7cec2bac19654b309a437d2671a6a0
+│   │   │   └── e9bedf9154f47c916c937ccb21c1aa8d209692
+│   │   ├── 89
+│   │   │   └── 6b5f0a3e4fe1d4560d95ec7a6bb5239800b2fe
+│   │   ├── 8b
+│   │   │   └── b3a17d23f9877deee44dc4343a6a851b7a32cd
+│   │   ├── 8c
+│   │   │   └── d09b837579e21de33c7ebad1b167e2751ccbf3
+│   │   ├── 8e
+│   │   │   ├── 0f1d8b3685e78d0212ff4f511adb896a974e5b
+│   │   │   ├── 6f37ce9de20092e0b19fdd65924521dadac296
+│   │   │   └── fe11e758aad571d0d15504765662a87acb0d61
+│   │   ├── 8f
+│   │   │   └── 5486bc820869f126f1936c18e19f60f592218e
+│   │   ├── 92
+│   │   │   ├── 186c64d88a3200e305227d89f1703479eeb738
+│   │   │   └── 1e465fd4106c06d0f404dafefda3ec2e8c6e47
+│   │   ├── 94
+│   │   │   ├── 050231de918a0f76d5f77850a950fef3dcf14b
+│   │   │   ├── 3a95498b080cd0b22994b950b03f654faffff8
+│   │   │   └── a1cf1b62943db8b9913e576b1be383a463ca37
+│   │   ├── 95
+│   │   │   └── 6ce37fe8b15cd781eb902b32ff682d22517fe5
+│   │   ├── 98
+│   │   │   ├── 7b662ea54f636aa68b8560ab9f1c875d8fe7a9
+│   │   │   ├── bccf5690cc3053730329fa1b8c98dc0d52622a
+│   │   │   ├── e4f9c44effe479ed38c66ba922e7bcc672916f
+│   │   │   └── ed406a42fe98a03383cbf5acad163befa587de
+│   │   ├── 99
+│   │   │   └── 5cf7bf92ae0e85cd71d099af394f1ce3449ba8
+│   │   ├── 9a
+│   │   │   ├── 4545fdaf4c1b446c9d4814e83cb171b2221de3
+│   │   │   └── d03bb4e44911f7cbee5905ccb3a7c42f90dc03
+│   │   ├── 9b
+│   │   │   ├── c7af073fc1b41319aa55c6c552da5889a7563f
+│   │   │   └── cf8c7688ef5b6a2d0fb09c10d4bba7be8d67d5
+│   │   ├── 9c
+│   │   │   └── 80dcf50323e3e6b18c1522e2103c6ff2e09ee4
+│   │   ├── 9d
+│   │   │   ├── 5e85a9e5cb645c58f015a637562e5935cc60f5
+│   │   │   └── db6018e3609effd3552746eb6c56b1d3528200
+│   │   ├── 9e
+│   │   │   └── b540ce87c9bf5a13dbe254fc6ce0960aabbab6
+│   │   ├── 9f
+│   │   │   └── 00323b5923f98b6cd1d80492ecc17fe4a06027
+│   │   ├── a0
+│   │   │   └── 78472b6951f2cad7ea135b5097c9fef267a2a4
+│   │   ├── a2
+│   │   │   └── 98c49c37bff30e8b26f92b346ff8c9c15324d4
+│   │   ├── a3
+│   │   │   └── 4640577818447a561d2b87c4ef9814d67cb53c
+│   │   ├── a4
+│   │   │   └── 0b68eb3f80c5ee9c42ffd5f231600f66a2b155
+│   │   ├── a7
+│   │   │   └── 1764764ef324020afbf8770e167a5dad788957
+│   │   ├── a8
+│   │   │   ├── 648218d0435ccfa5ae5166ca41e1e325a121cb
+│   │   │   └── d089359992a9de52bedaf26058d3f13751c250
+│   │   ├── a9
+│   │   │   ├── 5c49d53bcda8a146736aba1b4745067a3e6735
+│   │   │   ├── 942bbe4c138fde5c45b1e35a4ced0854731ebc
+│   │   │   └── 9e6edf7423428301d3155341af5bed83d879fb
+│   │   ├── aa
+│   │   │   ├── 37beb3169bb8f3ad0179562ab3a11e7ec38a92
+│   │   │   └── c9dc54bbcda6d36586db92f26416c91071376e
+│   │   ├── ad
+│   │   │   ├── 6471bd16e614a74e431b6d095b14980f2612be
+│   │   │   └── 79e7031830fd87f2e0bc31aa8f62229091716f
+│   │   ├── ae
+│   │   │   ├── 4a0fb20be683ecd583852223f9ae98ea95b1bd
+│   │   │   └── 80eeac2040d69db84eedd0dff4c36a35b29c36
+│   │   ├── af
+│   │   │   ├── 7fc92b8130a1216f6d0c164c3d0ebce315f03f
+│   │   │   └── 9865814e034c8947244f9c7cb164891e9bc99c
+│   │   ├── b0
+│   │   │   ├── 9c2092788f696c75bde5915efbcbcfc5a47412
+│   │   │   └── f6947b505dd515a8865a9ff89d8a971f0e7305
+│   │   ├── b1
+│   │   │   └── aa50cfe6d75854af5ed87dee69c275a1f8f55b
+│   │   ├── b2
+│   │   │   ├── 38dd8538d151a8e1eeadf463d7e154cee8c044
+│   │   │   └── e09ada92fdab7ab4e1b210d58dc0a88547d95b
+│   │   ├── b4
+│   │   │   ├── 3fd2285e6e5ffc31975f49ca465bba6926209a
+│   │   │   ├── cd1afc6d376160434486770f00dc449e767c0a
+│   │   │   ├── eb3c685250630a93c23455b675e46acfe99268
+│   │   │   └── fd7651e8e7d853485694f4abe52503cb79f019
+│   │   ├── b6
+│   │   │   ├── 05d18a2f856cb897411975d9e4c7bf44692fe0
+│   │   │   ├── 5c0797422102b0c1f126480175f1667cbe0b5f
+│   │   │   ├── 90b878a7302220f232f8c92f5f2aba33329731
+│   │   │   ├── b0cd8f11f5c4faafb5eabcbe2adc249cdb8d36
+│   │   │   └── bbfb484d3a9b3c5c17820007ec291df62b4583
+│   │   ├── b7
+│   │   │   ├── 4e19e00606da9f330044ca24fba6a1aae1247d
+│   │   │   └── 89759fab633f4394ae3b3021194cbb315e7564
+│   │   ├── b9
+│   │   │   └── c232a185b3f3413923c6112b76c11b415ed8ed
+│   │   ├── bb
+│   │   │   └── 45dab75523e9b027f1cf44225745c00a85abb5
+│   │   ├── bc
+│   │   │   └── 24fa5ed562ea9f7cd831b8e66b96bb8c77e073
+│   │   ├── bd
+│   │   │   └── c01b18249bcfcf012970f4e142596bc58427d5
+│   │   ├── be
+│   │   │   └── 9111b4d095660170c5477cc7aaf45b64ae5d74
+│   │   ├── bf
+│   │   │   ├── 278890a2886843b290c7b3c338862e56cb20b3
+│   │   │   └── d78683253397c81b2aaa59b5fedaf43491f07f
+│   │   ├── c0
+│   │   │   ├── dd4f74b95a6084dae1614be00d52b6d497eba3
+│   │   │   └── f04e155202a99c5b716d13048ba11b803ab0a2
+│   │   ├── c1
+│   │   │   └── b7af1216adf96320d787211fc4d409218d3ce8
+│   │   ├── c2
+│   │   │   ├── 0a2d5956aa7aafb23a20539c8001391f3ef52b
+│   │   │   └── 4a54f8ca39d4aae9b43b6dbbf6bd9aa0666f10
+│   │   ├── c4
+│   │   │   ├── 733c58cb49cbb8963bd90c31261ff25b3be871
+│   │   │   └── ba70d2efeb7136e4e3356cdff8c27f1876bd13
+│   │   ├── c5
+│   │   │   └── 068d89f8528f5c1d8667ec6ddfe613fa0f1730
+│   │   ├── c6
+│   │   │   ├── 3bc2af05d0118fc504260f73a5f3822b1973d3
+│   │   │   ├── e413232003b3eeb41803082354eab947ba6004
+│   │   │   └── e42a6d3651bc6bbad4031cb2a3e3f2f858e30c
+│   │   ├── ca
+│   │   │   └── 2f4637b61c242277645a4eb9110dc91eca3b23
+│   │   ├── cb
+│   │   │   └── b72a8dc4911eefe261c050d108ef1613e4b25e
+│   │   ├── cc
+│   │   │   ├── 119976b6b32fc0a98b11312f3908bc277abf18
+│   │   │   └── 98de654b1a708c27ede4f53fe64b332c43cf79
+│   │   ├── cd
+│   │   │   ├── 41325aff8fed53a199bfb32ad40b05b88e0ca2
+│   │   │   ├── 4ff48f558494806681b9f611cc0b41159ffafc
+│   │   │   └── d574ff4bd603fefded4dbdfcec0e8f0ae32c61
+│   │   ├── cf
+│   │   │   ├── 84ce19f23acad5f464d15f6462c455e24dda23
+│   │   │   └── e725120c1db3d162458490af72a3db3d654a44
+│   │   ├── d1
+│   │   │   ├── 5693a219a58b75b6a302400c6c209b4c92fe4d
+│   │   │   └── 7c1e8fd6730ed2212205a51ba61059572d719d
+│   │   ├── d2
+│   │   │   ├── 636319679d5a36b27c887955582f0a6d37556d
+│   │   │   └── bbf764cf3ecf7bec645bb216d219377ae1c5a9
+│   │   ├── d4
+│   │   │   └── 399fecdfd5b958afc0a531b2c1aed02028348d
+│   │   ├── d6
+│   │   │   └── 03a66e8008ea5a53455a668c14aae0e16b93cf
+│   │   ├── d8
+│   │   │   ├── 385a74dd1a9b1a3055014798ce65a35c0e79ad
+│   │   │   ├── 8be25f4b228199049ed08ac7aa9f92a50d7762
+│   │   │   └── da5c6f404481666381e6e9cf28c37646c30e52
+│   │   ├── dc
+│   │   │   ├── de186aed533ad32b29be1f8ba3bb32b11a27a3
+│   │   │   └── e09ae77d180f3dcada2dfec49232dd6570a750
+│   │   ├── dd
+│   │   │   ├── 1c61b3129cd97fd7b8d157a775bc1171bfdda9
+│   │   │   ├── 6038d50b5a1c2b1b4c31eedff303bab7041bc2
+│   │   │   └── d5e7196a704183d9beac55018045892cca69dd
+│   │   ├── df
+│   │   │   ├── 937695a44408cd599b955d7c3da1f0a4bbdfa1
+│   │   │   └── ab7fbb97eeb8e8354c62961cf60491be9c5f7c
+│   │   ├── e2
+│   │   │   └── be1f998bb60648fc1b2a67dc29e89bce5a9b39
+│   │   ├── e6
+│   │   │   ├── 6c6026a87cc2e5914c143732ae0addb22b816c
+│   │   │   ├── 9de29bb2d1d6434b8b29ae775ad8c2e48c5391
+│   │   │   └── a21055c1e4221a01f57d5899ab66c6d1bfa6a0
+│   │   ├── e7
+│   │   │   └── de7477ed4073ec3403f07b0c5357464baf2fbd
+│   │   ├── e8
+│   │   │   └── 004c2b873c5e8c9bd47e1404a2ecf2b8146391
+│   │   ├── e9
+│   │   │   └── 785a79bf0ace0e7ad4ed5cb410424033016740
+│   │   ├── eb
+│   │   │   ├── 7254f4ffb95e1fb3cd4a90d724765e2594a1fe
+│   │   │   └── 9ac9dfc6cb7e6a121c6c5f917f0ba48be31537
+│   │   ├── ec
+│   │   │   └── 5004102f7b687930516538445c02cc96336b06
+│   │   ├── ef
+│   │   │   └── d87784237e33d3067d389024c57f92951c12cf
+│   │   ├── f3
+│   │   │   ├── 57f980109c80c97622d71d4af20be736e93adc
+│   │   │   └── d50ee137c347b6ad19fdf51be026c6149d0601
+│   │   ├── f5
+│   │   │   └── c4e932b53ea37ed390bfdeb081c73b264e6c27
+│   │   ├── f6
+│   │   │   ├── c5a260c6fe993b3afc49a63e659b561296ab12
+│   │   │   └── e72fe5256490a82db4e9dcb2dbf70bd4a69b17
+│   │   ├── f7
+│   │   │   ├── 518944d97a7abe5add896d90d803b77231f564
+│   │   │   ├── cdd0bf2ddce93f42d17d343fe658a2071354c2
+│   │   │   └── ef23daa2a1ed3558274dd5bd02b914a2a0bd9b
+│   │   ├── f9
+│   │   │   ├── 33419a7479b6c2b12ab3980d002432499fd5a7
+│   │   │   ├── 3e3a1a1525fb5b91020da86e44810c87a2d7bc
+│   │   │   └── 4699a98d8dcffc4398c20b2b1b1d9d1d88b527
+│   │   ├── fa
+│   │   │   ├── a3fd7222cb203ec8827afccfca659839ddb60a
+│   │   │   ├── f5686a2b7bb78cdaf48ca7b3faed21fc2c2907
+│   │   │   └── f7e0cfe67a620bfe47f9bfe015bafc4c02090c
+│   │   ├── fd
+│   │   │   └── f79c9432cbe50482cc5162d440a81a11704d71
+│   │   ├── ff
+│   │   │   └── 3af05f0169f71998bc73c468949d4679e1a80e
+│   │   ├── info
+│   │   └── pack
+│   └── refs
+│       ├── heads
+│       │   └── master
+│       ├── remotes
+│       │   └── origin
+│       └── tags
+├── .gitignore
+├── .pytest_cache
+│   ├── .gitignore
+│   ├── CACHEDIR.TAG
+│   ├── README.md
+│   └── v
+│       └── cache
+│           ├── lastfailed
+│           └── nodeids
+├── .venv
+│   ├── .gitignore
+│   ├── CACHEDIR.TAG
+│   ├── bin
+│   │   ├── activate
+│   │   ├── activate.csh
+│   │   ├── activate.fish
+│   │   ├── activate.nu
+│   │   ├── activate.ps1
+│   │   ├── activate_this.py
+│   │   ├── alembic
+│   │   ├── dotenv
+│   │   ├── fastapi
+│   │   ├── jp.py
+│   │   ├── mako-render
+│   │   ├── pip
+│   │   ├── pip-3.12
+│   │   ├── pip3
+│   │   ├── pip3.12
+│   │   ├── py.test
+│   │   ├── pygmentize
+│   │   ├── pytest
+│   │   ├── python -> /usr/local/opt/python@3.12/bin/python3.12
+│   │   ├── python3 -> python
+│   │   ├── python3.12 -> python
+│   │   ├── uvicorn
+│   │   ├── watchfiles
+│   │   └── websockets
+│   ├── include
+│   │   └── site
+│   │       └── python3.12
+│   ├── lib
+│   │   └── python3.12
+│   │       └── site-packages
+│   └── pyvenv.cfg
+├── .vscode
+│   └── launch.json
+├── README.md
+├── backend
+│   ├── .pytest_cache
+│   │   ├── .gitignore
+│   │   ├── CACHEDIR.TAG
+│   │   ├── README.md
+│   │   └── v
+│   │       └── cache
+│   ├── .venv
+│   │   ├── .gitignore
+│   │   ├── CACHEDIR.TAG
+│   │   ├── bin
+│   │   │   ├── activate
+│   │   │   ├── activate.csh
+│   │   │   ├── activate.fish
+│   │   │   ├── activate.nu
+│   │   │   ├── activate.ps1
+│   │   │   ├── activate_this.py
+│   │   │   ├── alembic
+│   │   │   ├── dotenv
+│   │   │   ├── fastapi
+│   │   │   ├── jp.py
+│   │   │   ├── mako-render
+│   │   │   ├── pip
+│   │   │   ├── pip-3.12
+│   │   │   ├── pip3
+│   │   │   ├── pip3.12
+│   │   │   ├── py.test
+│   │   │   ├── pygmentize
+│   │   │   ├── pytest
+│   │   │   ├── python -> /usr/local/opt/python@3.12/bin/python3.12
+│   │   │   ├── python3 -> python
+│   │   │   ├── python3.12 -> python
+│   │   │   ├── uvicorn
+│   │   │   ├── watchfiles
+│   │   │   └── websockets
+│   │   ├── include
+│   │   │   └── site
+│   │   ├── lib
+│   │   │   └── python3.12
+│   │   └── pyvenv.cfg
+│   ├── .vscode
+│   │   └── settings.json
+│   ├── __init__.py
+│   ├── __init__.pyc
+│   ├── __pycache__
+│   │   └── __init__.cpython-312.pyc
+│   ├── alembic
+│   │   ├── __init__.py
+│   │   ├── __pycache__
+│   │   │   └── __init__.cpython-312.pyc
+│   │   ├── global
+│   │   │   ├── README
+│   │   │   ├── __pycache__
+│   │   │   ├── alembic.ini
+│   │   │   ├── env.py
+│   │   │   ├── old
+│   │   │   ├── script.py.mako
+│   │   │   └── versions
+│   │   └── tenant
+│   │       ├── README
+│   │       ├── __init__.py
+│   │       ├── __pycache__
+│   │       ├── alembic.ini
+│   │       ├── env.py
+│   │       ├── old
+│   │       ├── script.py.mako
+│   │       ├── tenant_migrate.py
+│   │       └── versions
+│   ├── alembic.ini
+│   ├── app
+│   │   ├── __init__.py
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-312.pyc
+│   │   │   └── main.cpython-312.pyc
+│   │   └── main.py
+│   ├── jobs
+│   │   ├── __pycache__
+│   │   │   └── ingest_waf_logs.cpython-312.pyc
+│   │   ├── ingest_all_tenants.py
+│   │   └── ingest_waf_logs.py
+│   ├── lib
+│   │   ├── __init__.py
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-312.pyc
+│   │   │   ├── aws_auth.cpython-312.pyc
+│   │   │   ├── db.cpython-312.pyc
+│   │   │   ├── errors.cpython-312.pyc
+│   │   │   ├── logging.cpython-312.pyc
+│   │   │   ├── runner.cpython-312.pyc
+│   │   │   └── var.cpython-312.pyc
+│   │   ├── aws_auth.py
+│   │   ├── db.py
+│   │   ├── errors.py
+│   │   ├── ingest
+│   │   │   ├── __init__.py
+│   │   │   ├── __pycache__
+│   │   │   └── waf_ingest.py
+│   │   ├── lib.py
+│   │   ├── logging.py
+│   │   ├── runner.py
+│   │   ├── tenant_discovery.py
+│   │   ├── var.py
+│   │   └── var_proto.py
+│   ├── migrations_tutorial
+│   │   ├── README
+│   │   ├── __pycache__
+│   │   │   └── env.cpython-312.pyc
+│   │   ├── env copy.py
+│   │   ├── env.py
+│   │   ├── script.py.mako
+│   │   └── versions
+│   │       ├── 6262bce29912_add_status_to_tutorial_widget.py
+│   │       ├── 62b0b99185cc_create_tutorial_widget.py
+│   │       ├── 8e21bfee1ba9_create_waf_raw.py
+│   │       └── __pycache__
+│   ├── ops
+│   │   ├── __init__.py
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-312.pyc
+│   │   │   ├── ddl_spec.cpython-312.pyc
+│   │   │   ├── make_and_apply_tenant_revision.cpython-312.pyc
+│   │   │   ├── tenant_migrate.cpython-312.pyc
+│   │   │   └── tenant_upgrade.cpython-312.pyc
+│   │   └── archive
+│   │       ├── ddl_spec.py
+│   │       ├── ddl_spec_proto.py
+│   │       ├── make_and_apply_tenant_revision.py
+│   │       └── tenant_create_revision.py
+│   ├── poetry-installer-error-axg96ip7.log
+│   ├── scratch
+│   │   ├── ARNs.md
+│   │   ├── __init__.py
+│   │   ├── __init__.pyc
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-312.pyc
+│   │   │   ├── smoke_runner_logging.cpython-312.pyc
+│   │   │   ├── smoketest_error2.cpython-312.pyc
+│   │   │   └── testicle.cpython-312.pyc
+│   │   ├── smoke_logging_simple.py
+│   │   ├── smoke_runner_logging.py
+│   │   ├── smoketest_error.py
+│   │   ├── smoketest_error2.py
+│   │   └── testicle.py
+│   └── tests
+│       ├── __pycache__
+│       │   ├── conftest.cpython-312-pytest-9.0.2.pyc
+│       │   ├── test_runner_invariants.cpython-312-pytest-9.0.2.pyc
+│       │   ├── test_testicle.cpython-312-pytest-9.0.2.pyc
+│       │   └── test_waf_ingest.cpython-312-pytest-9.0.2.pyc
+│       ├── conftexxxst.py
+│       ├── test_testicle.py
+│       ├── test_waf_ingest.py
+│       ├── test_waf_ingest_target_hours.py
+│       └── xxxxtest_runner_invariants.py
+├── docs
+│   ├── 01_onboarding
+│   │   ├── WAF_prep.md
+│   │   ├── iam
+│   │   │   ├── IAM_setup.md
+│   │   │   ├── customer_role_permissions_policy.json
+│   │   │   ├── customer_role_trust_policy.json
+│   │   │   └── sentinel_execution_role_policy.json
+│   │   ├── overview.md
+│   │   └── smoketest.md
+│   ├── 02_architecture
+│   │   ├── code_structure_conventions.md
+│   │   └── engineering_conventions.md
+│   ├── 03_data_model
+│   │   └── README.md
+│   ├── 04_operations
+│   │   ├── AWS_style_guide.md
+│   │   └── alembic_cheatsheet.md
+│   ├── 05_security_model
+│   │   └── README.md
+│   ├── README.md
+│   └── prototype.md
+├── infra
+├── onboarding
+│   ├── make_external_id.sh
+│   └── smoketest
+│       ├── ed_smoketest.py
+│       └── ingest_s3_to_waf_raw.py
+├── poetry.lock
+├── pyproject.toml
+└── tree.txt
+
+263 directories, 520 files

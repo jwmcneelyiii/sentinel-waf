@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from backend.lib.runner import run_job, EXIT_OK
 from backend.lib.var import RUNNER, PIPELINE_CONFIG
-from backend.lib.db import mysql_connect
-from backend.lib.repo_global import list_active_tenants
+from backend.lib.db import get_mysql_connect_global
+# from backend.lib.repo_global import list_active_tenants
 
 # import your per-tenant ingest callable (see next section)
 from backend.jobs.ingest_waf_logs import ingest_for_tenant
@@ -13,7 +13,7 @@ from backend.jobs.ingest_waf_logs import ingest_for_tenant
 def job_fn(log, ctx) -> int:
     # 1) connect to global registry (g_sw) using pipeline -> global_db_host
     global_db_host = PIPELINE_CONFIG[ctx.pipe]["global_db_host"]
-    conn_global = mysql_connect(db_host=global_db_host, database="g_sw")
+    conn_global = get_mysql_connect_global()
 
     # 2) discover tenants
     tenants = list_active_tenants(conn_global)
