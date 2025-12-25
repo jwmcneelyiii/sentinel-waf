@@ -5,13 +5,21 @@ from pathlib import Path
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
-from backend.lib.var import get_pipeline
+# from backend.lib.var import get_pipeline
 from backend.lib.db import get_mysql_dsn
 
 config = context.config
 
+def _require_x(key: str) -> str:
+    x = context.get_x_argument(as_dictionary=True)
+    val = x.get(key)
+    if not val:
+        raise RuntimeError(f"Missing required -x {key}=... (e.g. -x pipe=dev)")
+    return val
+
 def run_migrations_online() -> None:
-    connect_key = get_pipeline()
+    pipe = _require_x("pipe")  # dev|stg|prd
+    connect_key = pipe
     url = get_mysql_dsn(connect_key=connect_key, db_schema='g_sw')
     config.set_main_option("sqlalchemy.url", url)
 
