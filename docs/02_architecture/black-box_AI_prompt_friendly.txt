@@ -67,3 +67,10 @@ TERMS:
 - ingest_hour = (environment_id, hour_utc)
 - recommendation = suggested WAF action; may be auto-approved by preference,
 but MUST always be reviewable, auditable, and reversible by a human
+
+INGEST ARCHITECTURE:
+tenant_scheduler → tenant_run → environment_ingest
+tenant_scheduler: global job. decides which tenants are due. launches one ECS RunTask per tenant. load-shapes per db host. no ingest.
+tenant_run: one ECS task per tenant, one run_id. opens one DB connection. loops environments. calls environment_ingest. later does rollups + AI + recommendations + optional auto-exec.
+environment_ingest: library unit-of-work. operates on (environment_id, hour_utc). uses ingest_hours as source of truth. idempotent. updates waf_raw + ingest_hours. no scheduling, no looping, no failure classification.
+rules: one tenant_run == one DB connection. ingest_hours is a single indexed table. raw retention ~7 days. only run_job classifies failures; helpers raise typed errors or crash.
