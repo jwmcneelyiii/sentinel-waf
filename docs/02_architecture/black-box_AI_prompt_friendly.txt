@@ -49,8 +49,13 @@ JOBS:
 - Idempotent reprocessing.
 
 TABLES:
-- ingest_hours: PK(environment_id, hour_utc), status enum, counters, timestamps.
-- waf_raw: immutable, UNIQUE(event_hash), indexed, raw_json preserved.
+- Inviolable rule: When writing SentinelWAF code, DO NOT guess table names or fields. Only use table/field definitions explicitly present in the uploaded conventions doc, or ask you for the exact schema/DDL first.
+- g_sw (global table)
+-- tenants: one row per customer tenant; schema_name + db_profile routing; is_active gate; schedule_cron (UTC).
+-- tenant_jobs: per-tenant job lifecycle + lock; status enum; lease_expires_at_utc; audit + recovery.
+-  tenant tables
+-- ingest_hours: PK(environment_id, hour_utc), status enum, counters, timestamps.
+-- waf_raw: immutable, UNIQUE(event_hash), indexed, raw_json preserved.
 
 TERMS:
 - pipeline/pipe = SentinelWAF lifecycle (dev|stg|prd)
@@ -74,3 +79,25 @@ tenant_scheduler: global job. decides which tenants are due. launches one ECS Ru
 tenant_run: one ECS task per tenant, one run_id. opens one DB connection. loops environments. calls environment_ingest. later does rollups + AI + recommendations + optional auto-exec.
 environment_ingest: library unit-of-work. operates on (environment_id, hour_utc). uses ingest_hours as source of truth. idempotent. updates waf_raw + ingest_hours. no scheduling, no looping, no failure classification.
 rules: one tenant_run == one DB connection. ingest_hours is a single indexed table. raw retention ~7 days. only run_job classifies failures; helpers raise typed errors or crash.
+
+LOGGER VALUES:
+TERMS:
+runner defaults = var.get_runner_defaults(); keys, required/optional, defaults, types
+runner input = job-provided RUNNER dict / overrides
+validated runner = normalized + validated runner input
+ctx = validated runner + run_id (per execution)
+FLOW:
+runner defaults → validate runner input → validated runner → ctx → logging
+RULES:
+runner defaults are the single source of truth for optional vs required
+logging must not invent or contradict runner defaults
+logging logs what the run is (ctx), not a parallel contract
+env optionality derives from runner defaults
+service + pipe required; run_id generated at run boundary
+OWNERSHIP:
+var.py = runner defaults (contract)
+runner.py = validation, normalization, run_id
+logging.py = formatting and emission only
+SCOPE:
+tenant_scheduler and tenant_run are independent jobs
+each execution gets its own run_id

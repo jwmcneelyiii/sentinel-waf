@@ -2,13 +2,13 @@
 """
 Job runner boundary.
 
-- Creates run_id
-- Configures logger
-- Emits start + hero end lines
-- Returns exit code (caller does SystemExit)
-
-NEW:
-- Error taxonomy + bounded retries (Retryable/Skippable/Abortable/Fatal)
+- Validates runner input using var.get_runner_defaults() (single source of truth)
+- Applies defaults, rejects unknown keys, enforces required/type
+- Normalizes empty/whitespace strings to None
+- Generates run_id (per execution) and builds ctx = validated_runner + run_id
+- Initializes logger using ctx + runner defaults (no independent logger contract)
+- Executes job with retry/skip/abort semantics
+- Emits one final “hero” line
 
 CONFIG:
 - Dict-only runner config (runner=RUNNER). Unknown keys rejected.
@@ -17,10 +17,10 @@ CONFIG:
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
 from uuid import uuid4
 from typing import Callable, Optional, Mapping, Any, Dict
 
+from backend.lib import var
 from backend.lib.logging import BoundLogger, get_logger
 from backend.lib.errors import (
     AbortJobError,
@@ -36,107 +36,116 @@ EXIT_SKIPPED = 10
 EXIT_ABORTED = 20
 
 
-@dataclass(frozen=True)
-class RunContext:
-    service: str
-    env: str
-    pipe: str
-    tenant: Optional[str]
-    run_id: str
+def _normalize_value(val: Any) -> Any:
+    if isinstance(val, str) and not val.strip():
+        return None
+    return val
 
 
-# -----------------------------------------------------------------------------
-# Runner dict contract
-# -----------------------------------------------------------------------------
+def build_runner(*, overrides: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+    """
+    Materialize a concrete runner dict from var.get_runner_defaults(), applying overrides.
+    Does not validate; run_job() validates.
+    """
+    runner_defaults = var.get_runner_defaults()
+    ov = dict(overrides or {})
 
-_RUNNER_REQUIRED = {"service", "env", "pipe"}
-_RUNNER_OPTIONAL = {"tenant", "json_logs"}
-_RUNNER_ALLOWED = _RUNNER_REQUIRED | _RUNNER_OPTIONAL
+    out: Dict[str, Any] = {}
+    for key, meta in runner_defaults.items():
+        value = ov[key] if key in ov else meta.get("default", None)
+        out[key] = _normalize_value(value)
+
+    return out
 
 
-def _validate_runner_dict(runner: Mapping[str, Any]) -> Dict[str, Any]:
-    if not isinstance(runner, Mapping):
+def _validate_runner_dict(runner_input: Mapping[str, Any]) -> Dict[str, Any]:
+    """
+    Validate + normalize runner input using runner defaults from var.get_runner_defaults().
+
+    Rules:
+    - Unknown keys rejected
+    - Defaults applied from runner defaults
+    - Empty strings -> None
+    - required=True implies value must be non-None after normalization
+    - If value is not None, type must match runner_defaults[key]["type"]
+    """
+    if not isinstance(runner_input, Mapping):
         raise TypeError("runner must be a mapping (dict-like)")
 
-    unknown = sorted(set(runner.keys()) - _RUNNER_ALLOWED)
+    runner_defaults = var.get_runner_defaults()
+    if not isinstance(runner_defaults, Mapping):
+        raise TypeError("var.get_runner_defaults() must return a mapping")
+
+    allowed = set(runner_defaults.keys())
+    unknown = sorted(set(runner_input.keys()) - allowed)
     if unknown:
         raise ValueError(f"runner has unknown keys: {', '.join(unknown)}")
 
-    missing = sorted(_RUNNER_REQUIRED - set(runner.keys()))
-    if missing:
-        raise ValueError(f"runner missing required keys: {', '.join(missing)}")
+    # Start from defaults
+    cfg: Dict[str, Any] = {}
+    for key, meta in runner_defaults.items():
+        if not isinstance(meta, Mapping):
+            raise TypeError(f"runner defaults for key '{key}' must be a mapping")
+        cfg[key] = _normalize_value(meta.get("default", None))
 
-    service = runner.get("service")
-    env = runner.get("env")
-    pipe = runner.get("pipe")
-    tenant = runner.get("tenant", None)
-    json_logs = runner.get("json_logs", False)
+    # Apply overrides
+    for key, val in runner_input.items():
+        cfg[key] = _normalize_value(val)
 
-    if not isinstance(service, str) or not service.strip():
-        raise ValueError("runner['service'] must be a non-empty string")
-    if not isinstance(env, str) or not env.strip():
-        raise ValueError("runner['env'] must be a non-empty string")
-    if not isinstance(pipe, str) or not pipe.strip():
-        raise ValueError("runner['pipe'] must be a non-empty string")
+    # Validate required + type
+    missing_required = []
+    for key, meta in runner_defaults.items():
+        required = bool(meta.get("required", False))
+        expected_type = meta.get("type", object)
+        val = cfg.get(key)
 
-    if tenant is not None and (not isinstance(tenant, str) or not tenant.strip()):
-        raise ValueError("runner['tenant'] must be None or a non-empty string")
+        if required and val is None:
+            missing_required.append(key)
+            continue
 
-    if not isinstance(json_logs, bool):
-        raise ValueError("runner['json_logs'] must be a bool")
+        if val is None:
+            continue
 
-    return {
-        "service": service,
-        "env": env,
-        "pipe": pipe,
-        "tenant": tenant,
-        "json_logs": json_logs,
-    }
+        if not isinstance(val, expected_type):
+            exp = getattr(expected_type, "__name__", str(expected_type))
+            got = type(val).__name__
+            raise ValueError(f"runner['{key}'] must be {exp}, got {got}")
+
+    if missing_required:
+        raise ValueError(f"runner missing required values: {', '.join(sorted(missing_required))}")
+
+    return cfg
 
 
 def run_job(
     *,
     runner: Mapping[str, Any],
-    job_fn: Callable[[BoundLogger, RunContext], int],
+    job_fn: Callable[[BoundLogger, Dict[str, Any]], int],
     error_policy: Optional[ErrorPolicy] = None,
 ) -> int:
     """
     Execute a job inside the SentinelWAF boundary.
 
-    Dict-only runner config:
-      Required keys: service, env, pipe
-      Optional keys: tenant, json_logs
-      Unknown keys rejected (fat-finger protection).
-
-    - No env vars (by policy).
-    - Never catches BaseException (KeyboardInterrupt/SystemExit pass through).
-    - Retries ONLY RetryableError (bounded by ErrorPolicy).
+    - Validates runner input using runner defaults from var.get_runner_defaults()
+    - Produces ctx = validated runner + run_id
+    - Logger is configured from ctx + runner defaults (no independent logger contract)
+    - Retries ONLY RetryableError (bounded by ErrorPolicy)
+    - Never catches BaseException (KeyboardInterrupt/SystemExit pass through)
     """
+    runner_defaults = var.get_runner_defaults()
     cfg = _validate_runner_dict(runner)
 
     run_id = uuid4().hex[:10]
-    log = get_logger(
-        service=cfg["service"],
-        env=cfg["env"],
-        pipe=cfg["pipe"],
-        tenant=cfg["tenant"],
-        run_id=run_id,  # IMPORTANT: keep one run_id; do not let get_logger generate a different one
-        json_logs=cfg["json_logs"],
-    )
+    ctx: Dict[str, Any] = dict(cfg)
+    ctx["run_id"] = run_id
 
-    ctx = RunContext(
-        service=cfg["service"],
-        env=cfg["env"],
-        pipe=cfg["pipe"],
-        tenant=cfg["tenant"],
-        run_id=run_id,
-    )
+    log = get_logger(ctx=ctx, runner_defaults=runner_defaults)
+
     policy = error_policy or ErrorPolicy()
 
     t0 = time.time()
     log.info("job start")
 
-    # Initialize to stable failure code so the hero line can't emit a mystery "1"
     exit_code = EXIT_FAILED
     ok = False
     attempts = 0
@@ -153,7 +162,6 @@ def run_job(
                 return exit_code
 
             except RetryableError as e:
-                # retryable control flow: WARNING, no stack trace
                 if attempts >= policy.max_attempts:
                     category = "Retryable"
                     exit_code = EXIT_FAILED
@@ -188,10 +196,9 @@ def run_job(
                 continue
 
             except SkipItemError as e:
-                # expected control flow: WARNING, no stack trace
                 category = "Skippable"
                 exit_code = EXIT_SKIPPED
-                ok = True  # "safe outcome"
+                ok = True
                 log.warning(
                     "job skipped",
                     category=category,
@@ -202,7 +209,6 @@ def run_job(
                 return exit_code
 
             except AbortJobError as e:
-                # expected control flow: ERROR, no stack trace by default
                 category = "Abortable"
                 exit_code = EXIT_ABORTED
                 ok = False
@@ -216,7 +222,6 @@ def run_job(
                 return exit_code
 
             except Exception:
-                # unexpected: stack trace
                 category = "Fatal"
                 exit_code = EXIT_FAILED
                 ok = False
