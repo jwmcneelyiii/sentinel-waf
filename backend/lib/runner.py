@@ -2,32 +2,26 @@
 """
 Job runner boundary.
 
-- Validates runner input using var.get_runner_defaults() (single source of truth)
-- Applies defaults, rejects unknown keys, enforces required/type
-- Normalizes empty/whitespace strings to None
-- Generates run_id (per execution) and builds ctx = validated_runner + run_id
-- Initializes logger using ctx + runner defaults (no independent logger contract)
-- Executes job with retry/skip/abort semantics
-- Emits one final “hero” line
-
-CONFIG:
-- Dict-only runner config (runner=RUNNER). Unknown keys rejected.
+RULES (single source of truth):
+- var.get_runner_defaults() defines ALL runner keys, required flags, defaults, and types.
+- runner.py must not have static lists of runner keys (no "service/pipe/env/tenant" enumerations).
+- Caller supplies overrides via runner input dict; runner materializes ctx using spec defaults + overrides.
+- ctx is a single dict: materialized runner values + run_id (added by runner).
+- Logging is confined to this runner boundary; jobs never set up logging.
+- Retries/skip/abort semantics live here; jobs raise typed errors.
 """
 
 from __future__ import annotations
 
+import sys
 import time
+import traceback
 from uuid import uuid4
-from typing import Callable, Optional, Mapping, Any, Dict
+from typing import Any, Callable, Dict, Mapping, Optional
 
 from backend.lib import var
-from backend.lib.logging import BoundLogger, get_logger
-from backend.lib.errors import (
-    AbortJobError,
-    ErrorPolicy,
-    RetryableError,
-    SkipItemError,
-)
+from backend.lib.logging import get_logger  # jobs should not import logging
+from backend.lib.errors import AbortJobError, ErrorPolicy, RetryableError, SkipItemError
 
 # Exit codes (keep boring + stable)
 EXIT_OK = 0
@@ -37,67 +31,93 @@ EXIT_ABORTED = 20
 
 
 def _normalize_value(val: Any) -> Any:
+    """Normalize empty/whitespace strings to None."""
     if isinstance(val, str) and not val.strip():
         return None
     return val
 
 
-def build_runner(*, overrides: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+class _FallbackLogger:
     """
-    Materialize a concrete runner dict from var.get_runner_defaults(), applying overrides.
-    Does not validate; run_job() validates.
+    Last-resort logger used if backend.lib.logging.get_logger() fails.
+
+    - Avoids masking the original exception (especially in finally).
+    - Does NOT enumerate ctx keys; it prints a merged dict.
     """
-    runner_defaults = var.get_runner_defaults()
-    ov = dict(overrides or {})
 
-    out: Dict[str, Any] = {}
-    for key, meta in runner_defaults.items():
-        value = ov[key] if key in ov else meta.get("default", None)
-        out[key] = _normalize_value(value)
+    def __init__(self, *, ctx: Mapping[str, Any], why: str):
+        self._ctx = dict(ctx)
+        self._why = why
 
-    return out
+    def _emit(self, level: str, msg: str, **fields: Any) -> None:
+        base: Dict[str, Any] = {
+            "level": level,
+            "msg": msg,
+            "why": self._why,
+        }
+        # Merge ctx and fields without enumerating keys.
+        base.update(self._ctx)
+        base.update(fields)
+        print(base, file=sys.stderr)
+
+    def info(self, msg: str, **fields: Any) -> None:
+        self._emit("INFO", msg, **fields)
+
+    def warning(self, msg: str, **fields: Any) -> None:
+        self._emit("WARNING", msg, **fields)
+
+    def error(self, msg: str, **fields: Any) -> None:
+        self._emit("ERROR", msg, **fields)
+
+    def exception(self, msg: str, **fields: Any) -> None:
+        fields = dict(fields)
+        fields.setdefault("traceback", traceback.format_exc())
+        self._emit("ERROR", msg, **fields)
 
 
-def _validate_runner_dict(runner_input: Mapping[str, Any]) -> Dict[str, Any]:
+def _materialize_ctx(*, runner_input: Mapping[str, Any]) -> Dict[str, Any]:
     """
-    Validate + normalize runner input using runner defaults from var.get_runner_defaults().
+    Materialize ctx from var.get_runner_defaults() + caller overrides.
 
-    Rules:
-    - Unknown keys rejected
-    - Defaults applied from runner defaults
-    - Empty strings -> None
-    - required=True implies value must be non-None after normalization
-    - If value is not None, type must match runner_defaults[key]["type"]
+    Algorithm (same for all keys, no special cases):
+    - Unknown keys rejected.
+    - Start from spec defaults.
+    - Overlay runner_input values.
+    - Normalize empty strings -> None.
+    - Validate required: required=True => value must not be None after normalization.
+    - Validate type: if value is not None, must match spec["type"].
+    - Add run_id (runner-owned).
     """
     if not isinstance(runner_input, Mapping):
         raise TypeError("runner must be a mapping (dict-like)")
 
-    runner_defaults = var.get_runner_defaults()
-    if not isinstance(runner_defaults, Mapping):
+    spec = var.get_runner_defaults()
+    if not isinstance(spec, Mapping):
         raise TypeError("var.get_runner_defaults() must return a mapping")
 
-    allowed = set(runner_defaults.keys())
+    allowed = set(spec.keys())
     unknown = sorted(set(runner_input.keys()) - allowed)
     if unknown:
         raise ValueError(f"runner has unknown keys: {', '.join(unknown)}")
 
     # Start from defaults
-    cfg: Dict[str, Any] = {}
-    for key, meta in runner_defaults.items():
+    ctx: Dict[str, Any] = {}
+    for key, meta in spec.items():
         if not isinstance(meta, Mapping):
             raise TypeError(f"runner defaults for key '{key}' must be a mapping")
-        cfg[key] = _normalize_value(meta.get("default", None))
+        ctx[key] = _normalize_value(meta.get("default", None))
 
-    # Apply overrides
+    # Overlay caller overrides
     for key, val in runner_input.items():
-        cfg[key] = _normalize_value(val)
+        ctx[key] = _normalize_value(val)
 
-    # Validate required + type
+    # Validate required + type (driven solely by spec)
     missing_required = []
-    for key, meta in runner_defaults.items():
+    for key, meta in spec.items():
         required = bool(meta.get("required", False))
         expected_type = meta.get("type", object)
-        val = cfg.get(key)
+
+        val = ctx.get(key)
 
         if required and val is None:
             missing_required.append(key)
@@ -106,40 +126,48 @@ def _validate_runner_dict(runner_input: Mapping[str, Any]) -> Dict[str, Any]:
         if val is None:
             continue
 
-        if not isinstance(val, expected_type):
+        if expected_type is not object and not isinstance(val, expected_type):
             exp = getattr(expected_type, "__name__", str(expected_type))
             got = type(val).__name__
             raise ValueError(f"runner['{key}'] must be {exp}, got {got}")
 
     if missing_required:
-        raise ValueError(f"runner missing required values: {', '.join(sorted(missing_required))}")
+        # Make it immediately actionable.
+        raise ValueError(
+            f"runner missing required values: {', '.join(sorted(missing_required))} | runner={ctx}"
+        )
 
-    return cfg
+    # Runner-owned execution identity
+    ctx["run_id"] = uuid4().hex[:10]
+    return ctx
 
 
 def run_job(
     *,
     runner: Mapping[str, Any],
-    job_fn: Callable[[BoundLogger, Dict[str, Any]], int],
+    job_fn: Callable[[Any, Dict[str, Any]], int],
     error_policy: Optional[ErrorPolicy] = None,
 ) -> int:
     """
-    Execute a job inside the SentinelWAF boundary.
+    Execute a job inside the SentinelWAF runner boundary.
 
-    - Validates runner input using runner defaults from var.get_runner_defaults()
-    - Produces ctx = validated runner + run_id
-    - Logger is configured from ctx + runner defaults (no independent logger contract)
-    - Retries ONLY RetryableError (bounded by ErrorPolicy)
-    - Never catches BaseException (KeyboardInterrupt/SystemExit pass through)
+    - ctx is materialized from var.get_runner_defaults() + runner overrides + run_id
+    - logger is created here (jobs do not set up logging)
+    - retries ONLY RetryableError (bounded by ErrorPolicy)
+    - SkipItemError => EXIT_SKIPPED
+    - AbortJobError => EXIT_ABORTED
+    - Any other Exception => EXIT_FAILED (with exception logging)
+    - Always emits a final "job complete" line
     """
-    runner_defaults = var.get_runner_defaults()
-    cfg = _validate_runner_dict(runner)
+    # Materialize ctx (this is the only place defaults/required/type are applied).
+    ctx = _materialize_ctx(runner_input=runner)
 
-    run_id = uuid4().hex[:10]
-    ctx: Dict[str, Any] = dict(cfg)
-    ctx["run_id"] = run_id
-
-    log = get_logger(ctx=ctx, runner_defaults=runner_defaults)
+    # Logger is owned by runner boundary. Fallback if logger init fails.
+    spec = var.get_runner_defaults()
+    try:
+        log = get_logger(ctx=ctx, runner_defaults=spec)
+    except Exception as e:
+        log = _FallbackLogger(ctx=ctx, why=f"logger_init_failed:{type(e).__name__}:{e}")
 
     policy = error_policy or ErrorPolicy()
 
@@ -162,8 +190,8 @@ def run_job(
                 return exit_code
 
             except RetryableError as e:
+                category = "Retryable"
                 if attempts >= policy.max_attempts:
-                    category = "Retryable"
                     exit_code = EXIT_FAILED
                     ok = False
                     log.error(
@@ -180,7 +208,6 @@ def run_job(
 
                 retries += 1
                 delay_s = policy.backoff_delay_s(retries)
-                category = "Retryable"
                 log.warning(
                     "job retrying",
                     category=category,

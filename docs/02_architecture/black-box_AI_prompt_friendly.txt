@@ -47,11 +47,22 @@ JOBS:
 - Runner owns lifecycle.
 - Enforce cost guardrails.
 - Idempotent reprocessing.
+- DB + transaction rules (RDS Proxy–friendly):
+-- job function owns DB connection lifecycle (open once, close once).
+-- helpers NEVER open/close connections.
+-- helpers are either:
+--   - read-only (no commit), or
+--   - explicit unit-of-work helpers whose writes are committed by the job immediately after the call.
+-- transaction boundaries are defined in the job, not accidentally inside helpers.
+-- commits are small and frequent; no speculative or cleanup commits at job start.
+-- one connection per schema per job; no globals; no session state.
+
 
 TABLES:
 - Inviolable rule: When writing SentinelWAF code, DO NOT guess table names or fields. Only use table/field definitions explicitly present in the uploaded conventions doc, or ask you for the exact schema/DDL first.
 - g_sw (global table)
--- tenants: one row per customer tenant; schema_name + db_profile routing; is_active gate; schedule_cron (UTC).
+-- tenants: one row per customer tenant (g_sw); tenant_slug unique; schema_name (tenant DB) + db_profile (connection routing); is_active gate; schedule_cron evaluated in UTC; customer_id FK.
+-- environments: one row per monitored environment within a tenant schema (t_*); is_active gate; aws_region; WAF log source via waf_s3_bucket + waf_s3_prefix_template; optional waf_role_arn + waf_role_external_id for cross-account access; UTC timestamps.
 -- tenant_jobs: per-tenant job lifecycle + lock; status enum; lease_expires_at_utc; audit + recovery.
 -  tenant tables
 -- ingest_hours: PK(environment_id, hour_utc), status enum, counters, timestamps.
@@ -101,3 +112,9 @@ logging.py = formatting and emission only
 SCOPE:
 tenant_scheduler and tenant_run are independent jobs
 each execution gets its own run_id
+
+TENANT_JOBS STATUSES:
+- queued (set by tenant_scheduler) job exists and is eligible to be run
+- running (set by tenant_run) claimed by tenant_run, lease held, in progress.
+- succeeded (set by tenant_run) completed successfully.
+- failed (set by tenant_run) completed with failure (non-retryable or retries exhausted at runner boundary).
