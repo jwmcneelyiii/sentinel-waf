@@ -4,12 +4,13 @@ SYSTEM LAW:
 - Helpers raise RetryableError | SkipItemError | AbortJobError or let crash.
 
 LOGGING:
-- Use get_logger(service, env, pipe, tenant?, run_id?, json_logs?)
-- Stdout only.
-- bind_context()/clear_context() for scoped fields.
-- log.info("msg", k=v) → structured event fields.
-- log.exception ONLY for unexpected fatal errors.
-- Reserved: service, env, pipe, tenant, run_id, request_id.
+- Logging is owned entirely by runner.py.
+- Jobs and helpers MUST NOT initialize or configure logging.
+- Logger is created once at the runner boundary using ctx.
+- ctx = materialized runner values + run_id.
+- All log fields come from ctx; logging must not invent fields.
+- Jobs receive (log, ctx) and emit structured events only.
+- Fallback logger is permitted at runner boundary if logger init fails.
 
 ERRORS:
 - RetryableError → retry (bounded)
@@ -20,12 +21,18 @@ ERRORS:
 
 RUNNER:
 - run_job(runner=dict, job_fn, error_policy?)
-- runner REQUIRED: service, env, pipe
-- runner OPTIONAL: tenant, json_logs
-- Unknown keys rejected.
+- runner keys, required/optional flags, defaults, and types
+  are defined exclusively in var.get_runner_defaults().
+- runner.py must not duplicate or override requiredness rules.
+- Unknown runner keys are rejected.
 - Job signature: job(log, ctx) -> int
-- Runner emits start + final hero line always.
-- Exit codes: 0 OK | 2 FAILED | 10 SKIPPED | 20 ABORTED
+- ctx = defaults + caller overrides + run_id
+
+RUNNER BOUNDARY:
+- Calling scripts are responsible for selecting runner values
+  (env, tenant, connect_key, etc.) based on their own context.
+- runner.py does not discover or infer values.
+- runner.py only materializes ctx from defaults + overrides and enforces validity.
 
 DB:
 - mysql_connect(env, database)
@@ -39,6 +46,7 @@ CONFIG:
 - var.py may read env / secrets.
 - No other module reads env vars.
 - Future Secrets Manager integration happens ONLY in var.py.
+- runner.py never reads env vars or secrets directly.
 
 JOBS:
 - Thin entrypoint.
@@ -85,33 +93,35 @@ TERMS:
 but MUST always be reviewable, auditable, and reversible by a human
 
 INGEST ARCHITECTURE:
-tenant_scheduler → tenant_run → environment_ingest
-tenant_scheduler: global job. decides which tenants are due. launches one ECS RunTask per tenant. load-shapes per db host. no ingest.
-tenant_run: one ECS task per tenant, one run_id. opens one DB connection. loops environments. calls environment_ingest. later does rollups + AI + recommendations + optional auto-exec.
-environment_ingest: library unit-of-work. operates on (environment_id, hour_utc). uses ingest_hours as source of truth. idempotent. updates waf_raw + ingest_hours. no scheduling, no looping, no failure classification.
-rules: one tenant_run == one DB connection. ingest_hours is a single indexed table. raw retention ~7 days. only run_job classifies failures; helpers raise typed errors or crash.
+- tenant_scheduler → tenant_run → environment_ingest
+- tenant_scheduler: global job. decides which tenants are due. launches one ECS RunTask per tenant. load-shapes per db host. no ingest.
+- tenant_run: one ECS task per tenant, one run_id. opens one DB connection. loops environments. calls environment_ingest. later does rollups + AI + recommendations + optional auto-exec.
+- environment_ingest: library unit-of-work. operates on (environment_id, hour_utc). uses ingest_hours as source of truth. idempotent. updates waf_raw + ingest_hours. no scheduling, no looping, no failure classification.
+- rules: one tenant_run == one DB connection. ingest_hours is a single indexed table. raw retention ~7 days. only run_job classifies failures; helpers raise typed errors or crash.
 
 LOGGER VALUES:
 TERMS:
-runner defaults = var.get_runner_defaults(); keys, required/optional, defaults, types
-runner input = job-provided RUNNER dict / overrides
-validated runner = normalized + validated runner input
-ctx = validated runner + run_id (per execution)
+- runner defaults = var.get_runner_defaults(); keys, required/optional, defaults, types
+- runner input = job-provided RUNNER dict / overrides
+- validated runner = defaults + runner input, normalized and validated
+- ctx = validated runner + run_id (per execution)
 FLOW:
-runner defaults → validate runner input → validated runner → ctx → logging
+- runner defaults → validate runner input → validated runner → ctx → logging
 RULES:
-runner defaults are the single source of truth for optional vs required
-logging must not invent or contradict runner defaults
-logging logs what the run is (ctx), not a parallel contract
-env optionality derives from runner defaults
-service + pipe required; run_id generated at run boundary
+- runner defaults are the single source of truth for optional vs required
+- logging must not invent or contradict runner defaults
+- logging logs what the run is (ctx), not a parallel contract
+- env optionality derives from runner defaults
+- service + pipe required; run_id generated at run boundary
+
 OWNERSHIP:
-var.py = runner defaults (contract)
-runner.py = validation, normalization, run_id
-logging.py = formatting and emission only
+- var.py = runner defaults (contract)
+- runner.py = validation, normalization, run_id
+- logging.py = formatting and emission only
+
 SCOPE:
-tenant_scheduler and tenant_run are independent jobs
-each execution gets its own run_id
+- tenant_scheduler and tenant_run are independent jobs
+- each execution gets its own run_id
 
 TENANT_JOBS STATUSES:
 - queued (set by tenant_scheduler) job exists and is eligible to be run
