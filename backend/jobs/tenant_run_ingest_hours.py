@@ -21,7 +21,7 @@ def _floor_to_hour(dt: datetime) -> datetime:
     return dt.replace(minute=0, second=0, microsecond=0)
 
 
-def _utc_now_naive() -> datetime:
+def _utc_now() -> datetime:
     # Use naive UTC datetimes consistently for MySQL DATETIME columns.
     return datetime.now(timezone.utc)
 
@@ -70,7 +70,7 @@ def select_hours_to_ingest(
     *,
     conn,
     environment_id: int,
-    now_utc: None,
+    now_utc = None,
 ) -> list:
     """
     Return a sorted list of hour_utc values to ingest for this environment.
@@ -85,7 +85,7 @@ def select_hours_to_ingest(
           (and 'started' is always retryable; optionally you can gate on staleness)
         * plus optional TAIL_REPROCESS_HOURS most recent completed hours
     """
-    now = now_utc or _utc_now_naive()
+    now = now_utc or _utc_now()
 
     # Determine latest eligible hour
     safe_boundary = _floor_to_hour(now - timedelta(minutes=SAFETY_DELAY_MINUTES))
@@ -113,7 +113,7 @@ def select_hours_to_ingest(
 
     # Identify the most recent completed hours for optional tail reprocess
     completed_hours_desc = sorted(
-        (row.hour_utc for row in ingest_index.values() if row.status == "complete"),
+        (row['hour_utc'] for row in ingest_index.values() if row['status'] == "complete"),
         reverse=True,
     )
     tail_set = set(completed_hours_desc[: max(0, TAIL_REPROCESS_HOURS)])
