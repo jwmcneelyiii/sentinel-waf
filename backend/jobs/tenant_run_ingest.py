@@ -5,7 +5,10 @@ Tenant run ingest.
 - interprets log data into waf_raw tenant table.
 """
 import boto3
+from backend.lib.db import mysql_connect
 from backend.jobs.tenant_run_ingest_hours import select_hours_to_ingest
+from backend.jobs.tenant_run_get_s3_logs import iter_waf_log_lines_for_hour
+from backend.jobs.tenant_run_write_waf_raw import write_waf_raw
 
 def assume_role_session(
     *,
@@ -35,21 +38,27 @@ def assume_role_session(
     )
 
 def ingest_environment(inputs, env_dict):
-    print("=======================================")
-    print("hello tenant_run_ingest")
-    print("=======================================")
-    print(inputs)
-    print(env_dict)
+    conn = mysql_connect(connect_key=inputs['connect_key'], schema=inputs['schema'])
+    hour_segments = select_hours_to_ingest(conn=conn, environment_id=env_dict['id'])
+
     aws_session = assume_role_session(
         role_arn=env_dict['waf_role_arn'],
         external_id=inputs['external_id'],
-        session_name=f"tenant_env_ingest_MHH", # figure out a better session name here
+        session_name="tenant_env_ingest_MHH",  # later: make it include env id + date
         region=env_dict['aws_region']
     )
-    sts = aws_session.client("sts")
 
-    # download s3 files
-    # flatten and write logs to waf_raw
+    for hour_utc in hour_segments:
+        lines = iter_waf_log_lines_for_hour(
+            aws_session=aws_session,
+            env_dict=env_dict,
+            hour_utc=hour_utc,
+        )
+
+        attempted, written = write_waf_raw(conn=conn, lines=lines, batch_size=2000)
+        conn.commit()
+
+        print(f"hour={hour_utc} attempted={attempted} written={written}")
 
 if __name__ == "__main__":
     raise SystemExit(ingest_environment())

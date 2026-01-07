@@ -73,8 +73,8 @@ TABLES:
 -- environments: one row per monitored environment within a tenant schema (t_*); is_active gate; aws_region; WAF log source via waf_s3_bucket + waf_s3_prefix_template; optional waf_role_arn + waf_role_external_id for cross-account access; UTC timestamps.
 -- tenant_jobs: per-tenant job lifecycle + lock; status enum; lease_expires_at_utc; audit + recovery.
 -  tenant tables
--- ingest_hours: PK(environment_id, hour_utc), status enum, counters, timestamps.
--- waf_raw: immutable, UNIQUE(event_hash), indexed, raw_json preserved.
+-- ingest_hours: hour-based ingest ledger; PK(environment_id,hour_utc UTC); status controls scheduling/retry; attempt_count per attempt; object/record/row counters; lifecycle timestamps; last_error_* for failure context.
+-- waf_raw: raw WAF event store; append-only-ish with id PK; log_timestamp is event time (UTC naive DATETIME(6)); ingested_at set on insert; client_ip VARBINARY(16) (v4/v6); request fields (http_method, host, uri, user_agent) + rule_id/action/country_code; raw_json holds full source event; event_hash BINARY(32) unique for idempotent ingest (dedupe); indexes on log_timestamp, client_ip, action, host.
 
 TERMS:
 - pipeline/pipe = SentinelWAF lifecycle (dev|stg|prd)
