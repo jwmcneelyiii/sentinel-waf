@@ -8,13 +8,10 @@ Tenant job entrypoint (thin).
 - Calls run_job(); runner owns run_id + logging + error taxonomy.
 """
 
-from __future__ import annotations
-
-from typing import Any, Dict
-
 from backend.lib.runner import run_job
 from backend.lib import var
 from backend.lib.db import mysql_connect
+from backend.lib.runner import run_job, EXIT_OK, EXIT_FAILED
 
 from backend.jobs.tenant_run_ingest import ingest_environment
 # from backend.jobs.tenant_run_rollups import rollup_environment
@@ -26,7 +23,6 @@ from backend.jobs.tenant_run_ingest import ingest_environment
 ##############################
 
 SERVICE = "tenant_run"
-
 
 ##############################
 # LOCAL HELPER FUNCTIONS
@@ -59,18 +55,37 @@ def get_environments(connect_key,schema): # query the tenant database for a list
     finally:
         conn.close()
 
+def run_one_environment(inputs, environment):
+    ingest_environment(inputs, environment)
+    
+    # rollup_environment()
+    # recommend_environment()
+
 def main() -> int:
     inputs = var.get_tenant_run_inputs()
-    # runner_input = _build_runner_input(inputs)
-    # return run_job(runner=runner_input, job_fn=job_fn)
-
+    base_runner = var.get_tenant_run_inputs()
     environments = get_environments(connect_key=inputs['connect_key'], schema=inputs['schema'])
-    for e in environments:
-        print(e)
-        ingest_environment(inputs, e)
-        # rollup_environment()
-        # recommend_environment()
+    
+    final_exit = EXIT_OK
+    for env in environments:
+        runner = {
+            "env": env['slug'],
+            "env_id": env.get("id")
+        }
 
+        def job_fn(log, ctx):
+            ingest_environment(
+                log=log,
+                ctx=ctx,
+                inputs=inputs,
+                environment=env,
+            )
+            return 0
+        
+        exit_code = run_job(runner=runner, job_fn=job_fn)
+        if exit_code != EXIT_OK:
+            final_exit = EXIT_FAILED
+    return final_exit
 
 if __name__ == "__main__":
     raise SystemExit(main())

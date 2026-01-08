@@ -33,7 +33,7 @@ def _utc_now() -> datetime:
 def _load_ingest_hours_index(
     *,
     conn,
-    environment_id: int,
+    env_id: int,
     window_start_utc: datetime,
     window_end_utc: datetime,
 ):
@@ -43,13 +43,13 @@ def _load_ingest_hours_index(
     sql = """
         SELECT hour_utc, status, updated_at_utc
         FROM ingest_hours
-        WHERE environment_id = %s
+        WHERE env_id = %s
           AND hour_utc >= %s
           AND hour_utc <= %s
     """
 
     with conn.cursor() as cur:
-        cur.execute(sql, (environment_id, window_start_utc, window_end_utc))
+        cur.execute(sql, (env_id, window_start_utc, window_end_utc))
         rows = cur.fetchall()
 
     index = {}
@@ -69,7 +69,7 @@ def _load_ingest_hours_index(
 def select_hours_to_ingest(
     *,
     conn,
-    environment_id: int,
+    env_id: int,
     now_utc = None,
 ) -> list:
     """
@@ -99,7 +99,7 @@ def select_hours_to_ingest(
 
     ingest_index = _load_ingest_hours_index(
         conn=conn,
-        environment_id=environment_id,
+        env_id=env_id,
         window_start_utc=window_start,
         window_end_utc=window_end,
     )

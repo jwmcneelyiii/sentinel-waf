@@ -39,7 +39,7 @@ def assume_role_session(
 
 def ingest_environment(inputs, env_dict):
     conn = mysql_connect(connect_key=inputs['connect_key'], schema=inputs['schema'])
-    hour_segments = select_hours_to_ingest(conn=conn, environment_id=env_dict['id'])
+    hour_segments = select_hours_to_ingest(conn=conn, env_id=env_dict['id'])
 
     aws_session = assume_role_session(
         role_arn=env_dict['waf_role_arn'],
