@@ -43,7 +43,7 @@ def _load_ingest_hours_index(
     sql = """
         SELECT hour_utc, status, updated_at_utc
         FROM ingest_hours
-        WHERE env_id = %s
+        WHERE environment_id = %s
           AND hour_utc >= %s
           AND hour_utc <= %s
     """

@@ -176,8 +176,14 @@ class BoundLogger:
     by translating event fields into logging 'extra'.
     """
 
-    def __init__(self, logger: logging.Logger):
+    def __init__(self, logger: logging.Logger, base_fields: Optional[dict[str, Any]] = None):
         self._log = logger
+        self._base_fields = base_fields or {}
+
+    def bind(self, **more_fields):
+        merged = dict(self._base_fields)
+        merged.update(more_fields)
+        return BoundLogger(self._log, base_fields=merged)
 
     def debug(self, msg: str, **fields: Any) -> None:
         self._emit(logging.DEBUG, msg, **fields)
@@ -192,10 +198,12 @@ class BoundLogger:
         self._emit(logging.ERROR, msg, **fields)
 
     def exception(self, msg: str, **fields: Any) -> None:
-        self._log.error(msg, exc_info=True, extra={"_event_fields": fields})
+        self._emit(logging.ERROR, msg, exc_info=True, **fields)
 
-    def _emit(self, level: int, msg: str, **fields: Any) -> None:
-        self._log.log(level, msg, extra={"_event_fields": fields})
+    def _emit(self, level: int, msg: str, *, exc_info: bool = False, **fields: Any) -> None:
+        merged = dict(self._base_fields)
+        merged.update(fields)
+        self._log.log(level, msg, exc_info=exc_info, extra={"_event_fields": merged})
 
 
 def _validate_ctx(

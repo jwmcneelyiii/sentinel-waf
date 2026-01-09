@@ -12,6 +12,7 @@ from backend.lib.runner import run_job
 from backend.lib import var
 from backend.lib.db import mysql_connect
 from backend.lib.runner import run_job, EXIT_OK, EXIT_FAILED
+import uuid
 
 from backend.jobs.tenant_run_ingest import ingest_environment
 # from backend.jobs.tenant_run_rollups import rollup_environment
@@ -27,6 +28,9 @@ SERVICE = "tenant_run"
 ##############################
 # LOCAL HELPER FUNCTIONS
 ##############################
+
+def new_env_run_id() -> str:
+    return str(uuid.uuid4())
 
 def get_environments(connect_key,schema): # query the tenant database for a list of environments
     sql = """
@@ -61,31 +65,26 @@ def run_one_environment(inputs, environment):
     # rollup_environment()
     # recommend_environment()
 
-def main() -> int:
+def run_tenant_job(log, ctx) -> int:
+    log.info("tenant_job.start")
     inputs = var.get_tenant_run_inputs()
-    base_runner = var.get_tenant_run_inputs()
-    environments = get_environments(connect_key=inputs['connect_key'], schema=inputs['schema'])
-    
-    final_exit = EXIT_OK
+    connect_key = inputs['connect_key']
+    schema = inputs['schema']
+    environments = get_environments(connect_key=connect_key, schema=schema)
     for env in environments:
-        runner = {
-            "env": env['slug'],
-            "env_id": env.get("id")
-        }
+        env_id = env['id']
+        env_log = log.bind(
+            env_id=env_id,
+            env_run_id=new_env_run_id()
+        )
+        run_one_environment(inputs, env)
+    return 0
 
-        def job_fn(log, ctx):
-            ingest_environment(
-                log=log,
-                ctx=ctx,
-                inputs=inputs,
-                environment=env,
-            )
-            return 0
-        
-        exit_code = run_job(runner=runner, job_fn=job_fn)
-        if exit_code != EXIT_OK:
-            final_exit = EXIT_FAILED
-    return final_exit
+def main() -> int:
+    return run_job(
+        runner={"service": "tenant_run"},
+        job_fn=run_tenant_job
+    )
 
 if __name__ == "__main__":
     raise SystemExit(main())
