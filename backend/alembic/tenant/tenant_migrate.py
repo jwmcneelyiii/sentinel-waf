@@ -20,10 +20,11 @@ from __future__ import annotations
 import argparse
 import subprocess
 from typing import List, Optional
+from backend.lib.var import get_tenant_run_inputs
+from backend.lib.db import mysql_connect, get_mysql_connect_global
 
 import pymysql
 
-from backend.lib.var import DB_CONNECT
 
 
 # =========================
@@ -43,20 +44,9 @@ REALLY_RUN = True
 # =========================
 
 
-def fetch_active_tenant_dbs(pipe: str) -> List[str]:
-    c = DB_CONNECT[pipe]
-    conn = pymysql.connect(
-        host=c["host"],
-        port=int(c["port"]),
-        user=c["user"],
-        password=c["password"],
-        database=GLOBAL_DB,
-        charset="utf8mb4",
-        cursorclass=pymysql.cursors.Cursor,
-        autocommit=True,
-    )
-
+def fetch_active_tenant_dbs() -> List[str]:
     try:
+        conn = get_mysql_connect_global()
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -77,7 +67,7 @@ def fetch_active_tenant_dbs(pipe: str) -> List[str]:
     return dbs
 
 
-def build_alembic_cmd(dbname: str, pipe: str, mode: str, target: str) -> List[str]:
+def build_alembic_cmd(schema: str, pipe: str, mode: str, target: str) -> List[str]:
     return [
         "alembic",
         "-c",
@@ -85,15 +75,15 @@ def build_alembic_cmd(dbname: str, pipe: str, mode: str, target: str) -> List[st
         "-x",
         f"pipe={pipe}",
         "-x",
-        f"dbname={dbname}",
+        f"dbname={schema}",
         mode,
         target,
     ]
 
 
-def run_for_tenant(dbname: str, pipe: str, mode: str, target: str) -> None:
-    cmd = build_alembic_cmd(dbname, pipe, mode, target)
-    print(f"==> {mode} tenant db: {dbname} (pipe={pipe}, target={target})")
+def run_for_tenant(schema: str, pipe: str, mode: str, target: str) -> None:
+    cmd = build_alembic_cmd(schema, pipe, mode, target)
+    print(f"==> {mode} tenant db: {schema} (pipe={pipe}, target={target})")
     print("    " + " ".join(cmd))
 
     if not REALLY_RUN:
@@ -102,12 +92,13 @@ def run_for_tenant(dbname: str, pipe: str, mode: str, target: str) -> None:
 
     result = subprocess.run(cmd, text=True)
     if result.returncode != 0:
-        raise RuntimeError(f"Alembic failed for db '{dbname}' (exit {result.returncode})")
+        raise RuntimeError(f"Alembic failed for db '{schema}' (exit {result.returncode})")
 
     print("    [ok]\n")
 
 
 def parse_args() -> argparse.Namespace:
+    
     parser = argparse.ArgumentParser(
         description="Run Alembic tenant migrations across all active tenant schemas.",
     )
@@ -137,14 +128,13 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-
     pipe = args.pipe
     mode = args.mode
     target = args.target
 
-    dbs = fetch_active_tenant_dbs(pipe)
+    dbs = fetch_active_tenant_dbs()
     if not dbs:
-        print(f"No active tenants found in {GLOBAL_DB}.tenants (pipe={pipe}).")
+        print(f"No active tenants found in {GLOBAL_DB}.tenants ({pipe}).")
         return 0
 
     print(f"Active tenants: {', '.join(dbs)}")

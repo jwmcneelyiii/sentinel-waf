@@ -36,7 +36,7 @@ def get_environments(connect_key,schema): # query the tenant database for a list
     sql = """
         SELECT
             id,
-            slug,
+            slugx,
             aws_region,
             waf_s3_bucket,
             waf_s3_prefix_template,

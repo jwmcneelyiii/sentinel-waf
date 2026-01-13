@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, pool, text
 # from backend.lib.var import get_pipeline
 from backend.lib.db import get_mysql_dsn
 
@@ -19,8 +19,10 @@ def _require_x(key: str) -> str:
 
 def run_migrations_online() -> None:
     pipe = _require_x("pipe")  # dev|stg|prd
+    schema = _require_x('dbname')
     connect_key = pipe
-    url = get_mysql_dsn(connect_key=connect_key, db_schema='g_sw')
+    url = get_mysql_dsn(connect_key=connect_key, db_schema=schema)
+    print(f"tenant env.py mysql_dsn: {url}")
     config.set_main_option("sqlalchemy.url", url)
 
     section = config.get_section(config.config_ini_section)
@@ -34,6 +36,10 @@ def run_migrations_online() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
+
+    with connectable.connect() as connection:
+        db = connection.execute(text("SELECT DATABASE()")).scalar()
+        print(f"tenant env.py SELECT DATABASE(): {db}")
 
     with connectable.connect() as connection:
         context.configure(
