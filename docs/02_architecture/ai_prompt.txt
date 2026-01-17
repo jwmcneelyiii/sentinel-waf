@@ -128,3 +128,176 @@ TENANT_JOBS STATUSES:
 - running (set by tenant_run) claimed by tenant_run, lease held, in progress.
 - succeeded (set by tenant_run) completed successfully.
 - failed (set by tenant_run) completed with failure (non-retryable or retries exhausted at runner boundary).
+
+INGEST + CLICKHOUSE + ROLLUPS:
+DATA PLANE:
+ClickHouse is the WAF data plane.
+Raw WAF events are stored in ClickHouse.
+Aggregations are produced via Materialized Views.
+AI input is derived exclusively from rollups.
+
+RAW EVENTS:
+Table: t_env.waf_raw
+One row per WAF event.
+Append-only.
+Idempotent via event_hash.
+Source: AWS WAF logs (S3 / Firehose).
+
+Columns:
+log_timestamp (UTC-naive event time)
+ingested_at (UTC ingest time)
+hour_utc (derived hour bucket)
+client_ip FixedString(16) (IPv4-mapped IPv6 canonical form)
+http_method
+host
+uri
+user_agent
+rule_id
+action
+country_code
+raw_json (full source event)
+event_hash (BINARY(32), unique, dedupe key)
+
+IP STORAGE:
+client_ip stored as IPv4-mapped IPv6.
+
+Canonical format:
+00000000000000000000FFFFxxxxxxxx
+Binary only for joins, grouping, rollups.
+Readable IP view:
+View: t_env.waf_raw_readable
+Decodes client_ip to text.
+Used only by humans.
+Rollups continue using binary IP.
+
+ROLLUPS:
+Implemented via ClickHouse Materialized Views.
+Automatically maintained from waf_raw.
+
+Provide:
+IP frequency
+rule/action patterns
+user-agent patterns
+geo summaries
+temporal behavior windows
+
+Rules:
+Rollups are the only AI input source.
+Raw logs are forbidden input.
+Rollups are authoritative behavioral signal.
+Batch tuning:
+CH_INSERT_BATCH_SIZE = 200 (dev)
+
+CONTROL PLANE:
+Ledger:
+Table: t_env.ingest_hours
+PK(environment_id, hour_utc)
+
+Status:
+started
+complete
+partial
+error
+
+Fields:
+attempt_count
+object_count
+record_count
+row_count
+lifecycle timestamps
+last_error_* context
+
+Ledger rules:
+ingest_hours is the source of truth.
+Scheduler reads ingest_hours.
+Executor writes ingest_hours.
+Prevents duplicate ingest.
+Supports tail reprocessing via TAIL_REPROCESS_HOURS.
+Idempotent by design.
+
+INGEST FLOW:
+Per hour:
+ingest_hours_mark_started() + commit
+ingest WAF logs into ClickHouse
+ingest_hours_finalize_success() + commit
+
+On failure:
+best-effort ingest_hours_finalize_error()
+re-raise
+Retries:
+Scheduler selects tail hours.
+Re-ingest is idempotent via event_hash.
+
+JOB TOPOLOGY:
+tenant_scheduler → tenant_run → environment_ingest
+
+tenant_scheduler:
+Global job.
+Pure scheduler.
+Reads ingest_hours.
+Determines due tenants.
+Launches one ECS RunTask per tenant.
+Load-shapes per DB host.
+No ingest.
+
+tenant_run:
+One ECS task per tenant.
+One DB connection per run.
+One run_id.
+Loops environments.
+Calls environment_ingest.
+
+Owns:
+ingest_hours lifecycle
+ClickHouse ingest
+rollups
+AI pipeline
+recommendations
+optional auto-exec
+
+environment_ingest:
+Library unit-of-work.
+Operates on (environment_id, hour_utc).
+No scheduling.
+No looping.
+No failure classification.
+Uses ingest_hours as source of truth.
+Idempotent.
+
+Writes:
+waf_raw
+ingest_hours
+
+CLICKHOUSE MIGRATIONS:
+All ClickHouse schema managed via migrations.
+No manual DDL.
+Upgrade-only numbered SQL files.
+Version table tracks applied migrations.
+
+Covers:
+raw tables
+rollup tables
+materialized views
+readable views
+
+AI CONTRACT:
+Input = rollup tables only.
+Raw logs forbidden.
+Output must be strict JSON.
+Output must be validated.
+Output written to tenant recommendations table.
+
+All recommendations must be:
+auditable
+reversible
+human-reviewable
+
+SYSTEM GUARANTEES:
+Hourly ingest stable.
+Ledger authoritative.
+Idempotent reprocessing.
+Rollups live.
+Binary IPs fast.
+Readable IP view available.
+Migration-driven schema.
+AI fed from rollups only.

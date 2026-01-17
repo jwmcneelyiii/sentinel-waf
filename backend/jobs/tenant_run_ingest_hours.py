@@ -23,7 +23,7 @@ def _floor_to_hour(dt: datetime) -> datetime:
 
 def _utc_now() -> datetime:
     # Use naive UTC datetimes consistently for MySQL DATETIME columns.
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 # ----------------------------
@@ -136,13 +136,13 @@ def select_hours_to_ingest(
             continue
 
         # Incomplete statuses => process
-        if row.status in ("error", "partial"):
+        if row['status'] in ("error", "partial"):
             to_process.append(hour_utc)
             continue
 
-        if row.status == "started":
+        if row['status'] == "started":
             # Retry started hours (optionally only if stale)
-            if row.updated_at_utc <= started_stale_cutoff:
+            if row['updated_at_utc'] <= started_stale_cutoff:
                 to_process.append(hour_utc)
             else:
                 # If you want to ALWAYS retry started, remove this else branch and always append.
@@ -154,7 +154,7 @@ def select_hours_to_ingest(
     # Ensure the latest eligible hour is included (even if window has no gaps)
     if latest_hour not in to_process:
         row = ingest_index.get(latest_hour)
-        if row is None or row.status != "complete" or latest_hour in tail_set:
+        if row is None or row['status'] != "complete" or latest_hour in tail_set:
             to_process.append(latest_hour)
 
     return sorted(set(to_process))

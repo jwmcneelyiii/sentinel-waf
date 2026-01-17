@@ -36,14 +36,18 @@ def get_environments(connect_key,schema): # query the tenant database for a list
     sql = """
         SELECT
             id,
-            slugx,
+            slug,
             aws_region,
             waf_s3_bucket,
             waf_s3_prefix_template,
             waf_role_arn,
             waf_role_external_id,
             created_at_utc,
-            updated_at_utc
+            updated_at_utc,
+            mysql_connect_key,
+            mysql_schema,
+            ch_connect_key,
+            ch_schema
         FROM environments
         WHERE is_active = 1
         ORDER BY id
