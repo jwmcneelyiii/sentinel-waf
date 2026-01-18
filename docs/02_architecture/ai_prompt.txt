@@ -301,3 +301,91 @@ Binary IPs fast.
 Readable IP view available.
 Migration-driven schema.
 AI fed from rollups only.
+
+ROLLUP CATALOG (ClickHouse / t_env) — AUTHORITATIVE
+
+Hard rules:
+- AI inputs must be derived exclusively from rollup tables listed below.
+- AI inputs must NOT use: waf_raw, waf_raw_readable, or any raw/event-level exports.
+- mv_hour_* tables are implementation details (materialized views) and are not consumed directly by the AI submission generator.
+
+Rollup tables (AI input sources):
+- hour_env      (environment/hour summary rollup)
+- hour_ip       (IP rollup)
+- hour_ua       (User-Agent rollup)
+- hour_ua_ip    (UA x IP rollup)
+- hour_uri      (URI rollup)
+- hour_uri_ip   (URI x IP rollup)
+
+System tables (not AI inputs):
+- schema_version
+- mv_hour_env, mv_hour_ip, mv_hour_ua, mv_hour_ua_ip, mv_hour_uri, mv_hour_uri_ip
+- waf_raw, waf_raw_readable
+
+ROLLUP CATALOG (ClickHouse / t_env) — AUTHORITATIVE (names + fields)
+
+Hard rules:
+- AI inputs must be derived exclusively from these rollup tables:
+  hour_env, hour_ip, hour_ua, hour_ua_ip, hour_uri, hour_uri_ip
+- AI inputs must NOT use: waf_raw, waf_raw_readable
+- mv_hour_* are implementation details; do not consume them directly.
+- These rollups store AggregateFunction *states*. Any query must finalize them via:
+  - requests := finalizeAggregation(requests_state)
+  - blocked  := finalizeAggregation(blocked_state)
+  - distinct_* := finalizeAggregation(distinct_*_state)
+
+Table: hour_env (grain: hour_utc)
+- hour_utc DateTime('UTC')
+- requests_state AggregateFunction(count)
+- blocked_state AggregateFunction(sum, UInt64)
+- distinct_ips_state AggregateFunction(uniqExact, FixedString(16))
+- distinct_uas_state AggregateFunction(uniqExact, Nullable(String))
+- distinct_uris_state AggregateFunction(uniqExact, String)
+
+Table: hour_ip (grain: hour_utc + client_ip)
+- hour_utc DateTime('UTC')
+- client_ip FixedString(16)  (IPv4-mapped IPv6 in canonical 16 bytes)
+- requests_state AggregateFunction(count)
+- blocked_state AggregateFunction(sum, UInt64)
+- distinct_uas_state AggregateFunction(uniqExact, Nullable(String))
+- distinct_uris_state AggregateFunction(uniqExact, String)
+- distinct_rules_state AggregateFunction(uniqExact, Nullable(String))
+
+Table: hour_ua (grain: hour_utc + user_agent_key)
+- hour_utc DateTime('UTC')
+- user_agent Nullable(String)  (sample/original UA string, may be null)
+- user_agent_key String        (stable grouping key; use this for joins/grouping)
+- requests_state AggregateFunction(count)
+- blocked_state AggregateFunction(sum, UInt64)
+- distinct_ips_state AggregateFunction(uniqExact, FixedString(16))
+- distinct_uris_state AggregateFunction(uniqExact, String)
+
+Table: hour_ua_ip (grain: hour_utc + user_agent_key + client_ip)
+- hour_utc DateTime('UTC')
+- user_agent Nullable(String)
+- user_agent_key String
+- client_ip FixedString(16)
+- requests_state AggregateFunction(count)
+- blocked_state AggregateFunction(sum, UInt64)
+
+Table: hour_uri (grain: hour_utc + host_key + uri)
+- hour_utc DateTime('UTC')
+- host Nullable(String)
+- host_key String             (stable grouping key; use this for joins/grouping)
+- uri String
+- requests_state AggregateFunction(count)
+- blocked_state AggregateFunction(sum, UInt64)
+- distinct_ips_state AggregateFunction(uniqExact, FixedString(16))
+- distinct_uas_state AggregateFunction(uniqExact, Nullable(String))
+
+Table: hour_uri_ip (grain: hour_utc + host_key + uri + client_ip)
+- hour_utc DateTime('UTC')
+- host Nullable(String)
+- host_key String
+- uri String
+- client_ip FixedString(16)
+- requests_state AggregateFunction(count)
+- blocked_state AggregateFunction(sum, UInt64)
+
+Submission generator export rules:
+- Always filter by hour_utc window [start_hour_utc, end_hour_utc).
