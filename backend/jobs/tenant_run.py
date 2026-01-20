@@ -16,7 +16,7 @@ import uuid
 
 from backend.jobs.tenant_run_ingest import ingest_environment
 # from backend.jobs.tenant_run_rollups import rollup_environment
-from backend.jobs.tenant_run_ai_recommend import job_generate_ai_candidates
+from backend.jobs.tenant_run_ai_recommend import run_ai_recommend
 
 
 ##############################
@@ -63,14 +63,14 @@ def get_environments(connect_key,schema): # query the tenant database for a list
     finally:
         conn.close()
 
-def run_one_environment(log, ctx, inputs, environment):
-    rc = ingest_environment(inputs, environment)
+def run_one_environment(log, ctx, environment):
+    rc = ingest_environment(log, ctx, environment)
     if rc is None:
         rc = 0
     if rc != 0:
         return rc
 
-    rc = job_generate_ai_candidates(log, ctx)
+    rc = run_ai_recommend(log, ctx, environment)
     if rc != 0:
         return rc
 
@@ -90,7 +90,7 @@ def run_tenant_job(log, ctx) -> int:
             env_id=env_id,
             env_run_id=new_env_run_id()
         )
-        run_one_environment(log, ctx, inputs, env)
+        run_one_environment(log, ctx, env)
     return 0
 
 def main() -> int:

@@ -5,6 +5,7 @@ Tenant run ingest.
 - interprets log data into waf_raw tenant table.
 """
 import boto3
+from backend.lib.var import get_tenant_run_inputs
 from backend.lib.db import mysql_connect
 from backend.jobs.tenant_run_ingest_hours import select_hours_to_ingest
 from backend.jobs.tenant_run_get_s3_logs import iter_waf_log_lines_for_hour
@@ -139,8 +140,9 @@ def ingest_hours_finalize_error(
             hour_utc,
         ))
 
-def ingest_environment(inputs, env_dict):
+def ingest_environment(log, ctx, env_dict):
     
+    inputs = get_tenant_run_inputs()
     conn = mysql_connect(connect_key=env_dict['mysql_connect_key'], schema=env_dict['mysql_schema'])
     hour_segments = select_hours_to_ingest(conn=conn, env_id=env_dict['id'])
 

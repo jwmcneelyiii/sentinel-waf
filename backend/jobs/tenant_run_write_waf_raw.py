@@ -1,7 +1,11 @@
 # tenant_run_write_waf_raw.py
 #
 # ClickHouse-native writer for waf_raw
-# Uses RowBinary for FixedString + DateTime64 correctness
+#
+# Minimal-change rewrite:
+# - Keep existing NDJSON parsing + flattening + canonicalization
+# - Replace HTTP RowBinary insert with clickhouse-driver native insert (port 9000)
+# - Avoid spider refactors into other files
 #
 # Table shape (authoritative):
 #
@@ -24,15 +28,15 @@
 # PARTITION BY toYYYYMM(log_timestamp)
 # ORDER BY event_hash
 
+from __future__ import annotations
 
 import json
 import hashlib
 import ipaddress
-import struct
 from datetime import datetime, timezone
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
-from urllib.error import HTTPError
+from typing import Iterable, Optional, Tuple
+
+from clickhouse_driver import Client as ClickHouseClient
 
 from backend.lib.var import get_ch_connect_map
 
@@ -42,7 +46,7 @@ from backend.lib.var import get_ch_connect_map
 # =========================
 
 CH_INSERT_BATCH_SIZE = 200
-CH_HTTP_TIMEOUT_SECS = 60
+CH_NATIVE_TIMEOUT_SECS = 60
 
 
 class AbortJobError(RuntimeError):
@@ -234,139 +238,63 @@ def iter_waf_raw_tuples(lines):
 
 
 # =========================
-# ClickHouse RowBinary writer
+# ClickHouse native writer
 # =========================
 
-def _dt64_to_ch(dt: datetime) -> bytes:
-    """
-    Encode DateTime64(6, 'UTC') as RowBinary: Int64 microseconds since epoch.
+def _ch_client(*, ch_connect_key: str, database: str) -> ClickHouseClient:
+    ch_map = get_ch_connect_map(ch_connect_key)
 
-    IMPORTANT:
-      - Naive datetimes are treated as UTC (not local time).
-    """
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    else:
-        dt = dt.astimezone(timezone.utc)
-
-    micros = int(dt.timestamp() * 1_000_000)
-    return struct.pack("<q", micros)
-
-
-def _uvarint(n: int) -> bytes:
-    out = bytearray()
-    while True:
-        b = n & 0x7F
-        n >>= 7
-        if n:
-            out.append(b | 0x80)
-        else:
-            out.append(b)
-            break
-    return bytes(out)
+    # IMPORTANT:
+    # - This uses native protocol (port should be 9000 in your new regime).
+    # - No HTTP port needed in this script anymore.
+    return ClickHouseClient(
+        host=str(ch_map["host"]),
+        port=int(ch_map.get("port", 9000)),
+        user=str(ch_map["user"]),
+        password=str(ch_map.get("password") or ""),
+        database=str(database),
+        send_receive_timeout=int(CH_NATIVE_TIMEOUT_SECS),
+    )
 
 
-def _string(val: str) -> bytes:
-    data = val.encode("utf-8")
-    return _uvarint(len(data)) + data
+def _normalize_country_code(cc: Optional[str]) -> Optional[str]:
+    if cc is None:
+        return None
+    v = cc.strip().upper()
+    if not v:
+        return None
+    if len(v) != 2:
+        raise AbortJobError(f"country_code must be 2 chars, got {cc!r}")
+    return v
 
-
-def _nullable_string(val: str | None) -> bytes:
-    if val is None:
-        return b"\x01"
-    data = val.encode("utf-8")
-    return b"\x00" + _uvarint(len(data)) + data
-
-
-def _fixed(val: bytes, size: int) -> bytes:
-    if len(val) != size:
-        raise AbortJobError(f"FixedString({size}) expects {size} bytes, got {len(val)}")
-    return val
-
-
-def _rowbinary_row(
-    *,
-    log_timestamp: datetime,
-    ingested_at: datetime,
-    client_ip: bytes,
-    http_method: str,
-    host: str | None,
-    uri: str,
-    user_agent: str | None,
-    rule_id: str | None,
-    action: str,
-    country_code: str | None,
-    raw_json: str,
-    event_hash: bytes,
-) -> bytes:
-    buf = bytearray()
-
-    # Column order MUST match table order.
-    buf += _dt64_to_ch(log_timestamp)     # log_timestamp
-    buf += _dt64_to_ch(ingested_at)       # ingested_at
-    buf += _fixed(client_ip, 16)          # client_ip
-    buf += _string(http_method)           # http_method
-    buf += _nullable_string(host)         # host
-    buf += _string(uri)                   # uri
-    buf += _nullable_string(user_agent)   # user_agent
-    buf += _nullable_string(rule_id)      # rule_id
-    buf += _string(action)                # action
-
-    # country_code Nullable(FixedString(2))
-    if country_code is None:
-        buf += b"\x01"
-    else:
-        cc = country_code.strip().upper()
-        if len(cc) != 2:
-            raise AbortJobError(f"country_code must be 2 chars, got {country_code!r}")
-        buf += b"\x00" + cc.encode("ascii")
-
-    buf += _string(raw_json)              # raw_json
-    buf += _fixed(event_hash, 32)         # event_hash
-
-    return bytes(buf)
-
-
-def _ch_http_insert(*, host, port, user, password, database, query: str, payload: bytes):
-    """
-    POST RowBinary data to ClickHouse HTTP interface with an explicit query.
-    """
-    params = {
-        "database": database,
-        "user": user,
-        "query": query,
-    }
-    if password:
-        params["password"] = password
-
-    url = f"http://{host}:{port}/?{urlencode(params)}"
-    req = Request(url=url, data=payload, method="POST")
-    req.add_header("Content-Type", "application/octet-stream")
-
-    try:
-        with urlopen(req, timeout=CH_HTTP_TIMEOUT_SECS) as resp:
-            resp.read()
-    except HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
-        raise AbortJobError(f"ClickHouse insert failed {e.code}: {body}") from e
-
-
-# =========================
-# Public entrypoint
-# =========================
 
 def write_waf_raw(*, ch_connect_key: str, ch_schema: str, lines):
     """
-    NDJSON → flatten → ClickHouse waf_raw via RowBinary.
+    NDJSON → flatten → ClickHouse waf_raw via native insert.
 
     Returns (attempted_rows, sent_rows)
     """
-    ch_map = get_ch_connect_map()
-    if ch_connect_key not in ch_map:
-        raise AbortJobError(f"Unknown ch_connect_key={ch_connect_key!r}")
+    client = _ch_client(ch_connect_key=ch_connect_key, database=ch_schema)
 
-    ch_vars = ch_map[ch_connect_key]
-    insert_query = "INSERT INTO waf_raw FORMAT RowBinary"
+    # Keep this explicit and stable; matches the authoritative column order.
+    insert_sql = """
+INSERT INTO waf_raw
+(
+  log_timestamp,
+  ingested_at,
+  client_ip,
+  http_method,
+  host,
+  uri,
+  user_agent,
+  rule_id,
+  action,
+  country_code,
+  raw_json,
+  event_hash
+)
+VALUES
+"""
 
     attempted = 0
     sent = 0
@@ -377,17 +305,8 @@ def write_waf_raw(*, ch_connect_key: str, ch_schema: str, lines):
         if not batch:
             return
 
-        payload = b"".join(batch)
-
-        _ch_http_insert(
-            host=ch_vars["host"],
-            port=ch_vars["port"],
-            user=ch_vars["user"],
-            password=ch_vars["password"],
-            database=ch_schema,
-            query=insert_query,
-            payload=payload,
-        )
+        # clickhouse-driver will raise real exceptions here.
+        client.execute(insert_sql, batch)
 
         attempted += len(batch)
         sent += len(batch)
@@ -408,25 +327,28 @@ def write_waf_raw(*, ch_connect_key: str, ch_schema: str, lines):
             event_hash,
         ) = row
 
-        # Use a single ingested_at for all rows in this batch iteration for consistency.
         ingested_at = datetime.now(timezone.utc)
 
-        rb = _rowbinary_row(
-            log_timestamp=log_timestamp,   # UTC-naive from epoch_ms (treated as UTC in encoder)
-            ingested_at=ingested_at,
-            client_ip=client_ip,           # always 16 bytes now
-            http_method=http_method,
-            host=host,
-            uri=uri,
-            user_agent=user_agent,
-            rule_id=rule_id,
-            action=action,
-            country_code=country_code,
-            raw_json=raw_json,
-            event_hash=event_hash,         # 32 bytes SHA256 digest
+        # DateTime64(6,'UTC'):
+        # - clickhouse-driver handles aware/naive datetimes; we keep your existing convention:
+        #   log_timestamp is UTC-naive (from epoch ms) and ingested_at is UTC-aware.
+        # FixedString(16/32): pass bytes of exact length (already true here).
+        batch.append(
+            (
+                log_timestamp,
+                ingested_at,
+                client_ip,                  # bytes len 16
+                http_method,
+                host,
+                uri,
+                user_agent,
+                rule_id,
+                action,
+                _normalize_country_code(country_code),  # None or 'US'
+                raw_json,
+                event_hash,                 # bytes len 32
+            )
         )
-
-        batch.append(rb)
 
         if len(batch) >= CH_INSERT_BATCH_SIZE:
             flush()

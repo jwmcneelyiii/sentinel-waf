@@ -7,9 +7,21 @@ global variables for Sentinel WAF.
 import os
 from typing import Any, Dict, Optional
 
+
+####################
+# environment variable parser functions
+####################
+def _env_str(name: str, default: str = "") -> str:
+    v = os.environ.get(name, default)
+    return (v or "").strip()
+
+def _env_int(name: str) -> Optional[int]:
+    v = _env_str(name, "")
+    return int(v) if v else None
+
 # pipeline / identity
 def get_pipeline() -> str:
-    return "dev" # dev | stg | prd
+    return _env_str("TENANT_RUN_PIPE", "dev")  # dev|stg|prd
 
 ####################
 # runner
@@ -68,30 +80,41 @@ def get_db_connect_map() -> dict:
             "host": "127.0.0.1",
             "port": 3307,
             "user": "admin",
-            "password": "passwordhere",
+            "password": "xxxxxxxxx",
         },
         "stg": {
             "driver": "mysql+pymysql",
             "host": "stg-sw.db.internal",
             "port": 3306,
             "user": "admin",
-            "password": "passwordhere",
+            "password": "xxxxxxxxx",
         },
         "prd": {
             "driver": "mysql+pymysql",
             "host": "prd-sw.db.internal",
             "port": 3306,
             "user": "admin",
-            "password": "passwordhere",
+            "password": "xxxxxxxxx",
         },
     }
     return DB_CONNECT_MAP
+    
+    
+def get_db_connect(connect_key: str) -> dict:          # common: narrow
+    m = get_db_connect_map()
+    if connect_key not in m:
+        raise ValueError(f"Unknown DB connect_key: {connect_key}")
+    return dict(m[connect_key])
 
-def get_ch_connect_map():
+####################
+# ClickHost variables
+####################
+
+def get_ch_connect_map(connect_key):
     CH_CONNECT_MAP = {
         'dev': {
             'host': '127.0.0.1',
-            'port': '8123',
+            'port': '9000',
             'user': 'sw',
             'password': 'sw'
         },
@@ -108,50 +131,47 @@ def get_ch_connect_map():
             'password': ''
         },
     }
-    return CH_CONNECT_MAP
-    
-    
-def get_db_connect(connect_key: str) -> dict:          # common: narrow
-    m = get_db_connect_map()
-    if connect_key not in m:
-        raise ValueError(f"Unknown DB connect_key: {connect_key}")
-    return dict(m[connect_key])
+    return CH_CONNECT_MAP[connect_key]
 
-####################
-# ClickHost variables
-####################
-
-# CH_HOSTS = {
-#   "local": {
-#     "host": "localhost",
-#     "port": 9000,
-#     "secure": False,
-#     "auth_ref": None,  # or "ssm:/path"
-#     "user": "default", # optional default
-#   },
-#   "prod-a": {
-#     "host": "ch-prod-a.db.internal",
-#     "port": 9440,
-#     "secure": True,
-#     "auth_ref": "ssm:/sentinelwaf/ch/prod-a/auth",
-#     "user": "sw_ingest",
-#   },
-# }
+def get_ch_settings(connect_key):
+    CH_SETTINGS = {
+        'dev': {
+            'top_n_per_type': 25,
+            'discovery_hours': 2,
+            'history_hours': 168, # 7 days
+            'exclude_statuses': ('applied', 'active'),
+            'rejected_statuses': ('rejected'),
+            'rejected_cooldown_days': 7,
+            'ch_http_timeout_secs': 60
+        },
+        'stg': {
+            'top_n_per_type': 25,
+            'discovery_hours': 2,
+            'history_hours': 168, # 7 days
+            'exclude_statuses': ('applied', 'active'),
+            'rejected_statuses': ('rejected'),
+            'rejected_cooldown_days': 7,
+            'ch_http_timeout_secs': 60
+        },
+        'prd': {
+            'top_n_per_type': 25,
+            'discovery_hours': 2,
+            'history_hours': 168, # 7 days
+            'exclude_statuses': ('applied', 'active'),
+            'rejected_statuses': ('rejected'),
+            'rejected_cooldown_days': 7,
+            'ch_http_timeout_secs': 60
+        },
+    }
+    return CH_SETTINGS[connect_key]
 
 ####################
 # tenant_run variables, retrieved from OS environment variables
 ####################
 
-def _env_str(name: str, default: str = "") -> str:
-    v = os.environ.get(name, default)
-    return (v or "").strip()
-
-def _env_int(name: str) -> Optional[int]:
-    v = _env_str(name, "")
-    return int(v) if v else None
-
 def get_tenant_run_inputs() -> Dict[str, Any]: # values the tenant_run needs to operate; not meant to be logged
     i = {
+        "pipe": get_pipeline(),
         "tenant_id": _env_int("TENANT_RUN_TENANT_ID"),
         "job_type": _env_str("TENANT_RUN_JOB_TYPE", ""),
         "job_id": _env_int("TENANT_RUN_JOB_ID"),
@@ -163,6 +183,4 @@ def get_tenant_run_inputs() -> Dict[str, Any]: # values the tenant_run needs to 
     return i
 
 def get_tenant_run_external_id() -> str:
-    return "big_long_string"
-
-
+    return "xxxxxxxxxx"
