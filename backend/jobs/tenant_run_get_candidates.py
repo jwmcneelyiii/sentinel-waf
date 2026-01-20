@@ -20,6 +20,7 @@ import os
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+import ipaddress
 
 from clickhouse_driver import Client as ClickHouseClient
 
@@ -130,6 +131,25 @@ def canonicalize_uri_key(host_key: str, uri: str) -> str:
     if not u:
         raise ValueError("uri is empty")
     return f"{hk} {u}"
+
+def ip_hex_to_text(ip_hex: str) -> str:
+    """
+    Convert 32-hex-char FixedString(16) client_ip into:
+      - dotted IPv4 if it is IPv4-mapped (::ffff:a.b.c.d)
+      - IPv6 text otherwise
+    """
+    h = (ip_hex or "").strip().lower()
+    if len(h) != 32:
+        raise ValueError("ip_hex must be 32 hex chars")
+    b = bytes.fromhex(h)
+
+    # IPv4-mapped IPv6: 00..00 ffff + 4 bytes
+    if b[:12] == (b"\x00" * 10 + b"\xff\xff"):
+        v4 = b[12:16]
+        return ".".join(str(x) for x in v4)
+
+    return str(ipaddress.IPv6Address(b))
+
 
 
 # -------------------------
@@ -534,100 +554,217 @@ def build_candidates_submission(
     environment: Mapping[str, Any],
 ) -> Dict[str, Any]:
     """
-    Build strict bounded JSON document.
+    Compact, bounded JSON structure for AI consumption (uglified on purpose).
 
-    NOTE: This preserves the existing submission shape from your file.
+    Design goals:
+      - minimize tokens (short keys, no redundant fields, no indentation)
+      - keep enough context to be useful to the model (requests/blocked + history stats)
+      - keep dedupe key stable (type|value)
     """
 
-    def _with_stats(target_value: str) -> Dict[str, Any]:
-        return dict(history_stats_by_target_value.get(target_value, {}))
+    # Key map (km): short key -> human meaning (so the payload is self-describing).
+    # User note: include "c" (candidates) explicitly.
+    km: Dict[str, str] = {
+        "v": "version",
+        "km": "key_map",
+        "m": "meta",
+        "l": "limits",
+        "c": "candidates",
+        "g": "generated_at_utc",
+        "p": "pipe",
+        "e": "env_id",
+        "s": "env_slug",
+        "ck": "ch_connect_key",
+        "cs": "ch_schema",
+        "w": "windows",
+        "d": "discovery_window",
+        "h": "history_window",
+        "ds": "discovery_start_hour_utc",
+        "de": "discovery_end_hour_utc",
+        "dh": "discovery_hours",
+        "hs": "history_start_hour_utc",
+        "he": "history_end_hour_utc",
+        "hh": "history_hours",
 
-    ip_items: List[Dict[str, Any]] = []
-    for r in top_ip_rows:
-        ip_hex = canonicalize_ip_hex(str(r["ip_hex"]))
-        dk = f"ip|{ip_hex}"
-        ip_items.append(
+        # candidate item
+        "t": "target_type",
+        "tv": "target_value",
+        "dk": "dedupe_key",
+        "op": "operation",
+        "om": "op_map",
+        "o": "operation_code",
+        
+        # discovery metrics
+        "r": "requests",
+        "b": "blocked",
+        "du": "distinct_uas",
+        "di": "distinct_ips",
+        "dr": "distinct_rules",
+        "dn": "distinct_uris",
+
+        # history metrics
+        "mn": "min_hour_utc",
+        "mx": "max_hour_utc",
+        "p50": "p50_requests_per_hour",
+        "p95": "p95_requests_per_hour",
+        "ph": "peak_hour_utc",
+        "pr": "peak_requests_per_hour",
+    }
+
+    def _op_code(op: str) -> str:
+        # keep codes single-letter to reduce tokens
+        if op == "update":
+            return "u"
+        return "c"  # default create
+
+    def _hist(target_value: str) -> Optional[Dict[str, Any]]:
+        h0 = history_stats_by_target_value.get(target_value)
+        if not h0:
+            return None
+        # keep only fields the AI can act on (trim bulk / redundant)
+        out: Dict[str, Any] = {}
+        if "min_hour_utc" in h0:
+            out["mn"] = h0["min_hour_utc"]
+        if "max_hour_utc" in h0:
+            out["mx"] = h0["max_hour_utc"]
+        if "p50_requests_per_hour" in h0:
+            out["p50"] = int(h0["p50_requests_per_hour"])
+        if "p95_requests_per_hour" in h0:
+            out["p95"] = int(h0["p95_requests_per_hour"])
+        if "peak_hour_utc" in h0:
+            out["ph"] = h0["peak_hour_utc"]
+        if "peak_requests_per_hour" in h0:
+            out["pr"] = int(h0["peak_requests_per_hour"])
+        return out or None
+
+    def _disc_common(r0: Mapping[str, Any]) -> Dict[str, Any]:
+        return {
+            "r": int(r0.get("requests", 0)),
+            "b": int(r0.get("blocked", 0)),
+        }
+
+    candidates: List[Dict[str, Any]] = []
+
+    # IPs
+    for r0 in list(top_ip_rows)[: int(max_per_type)]:
+        # Prefer dotted text if present, otherwise fall back to ip_hex.
+        # (Your discovery query can include ip_text, and your downstream DB wants dotted.)
+        ip_text = str(r0.get("ip_text") or "").strip()
+        ip_hex = str(r0.get("ip_hex") or "").strip().lower()
+
+        target_value = ip_text if ip_text else canonicalize_ip_hex(ip_hex)
+        dk = f"ip|{target_value}"
+        op = ops_by_dedupe_key.get(dk, "create")
+        if op == "exclude":
+            continue
+
+        d = _disc_common(r0)
+        # optional per-type metrics (cheap & useful)
+        if "distinct_uas" in r0:
+            d["du"] = int(r0.get("distinct_uas", 0))
+        if "distinct_uris" in r0:
+            d["dn"] = int(r0.get("distinct_uris", 0))
+        if "distinct_rules" in r0:
+            d["dr"] = int(r0.get("distinct_rules", 0))
+
+        candidates.append(
             {
-                "target_type": "ip",
-                "target_value": ip_hex,
-                "dedupe_key": dk,
-                "op": ops_by_dedupe_key.get(dk, "create"),
-                "discovery": dict(r),
-                "history": _with_stats(ip_hex),
+                "t": "ip",
+                "tv": target_value,
+                "dk": dk,
+                "o": _op_code(op),
+                "d": d,
+                "h": _hist(target_value),
             }
         )
 
-    ua_items: List[Dict[str, Any]] = []
-    for r in top_ua_rows:
-        ua_key = canonicalize_ua_key(str(r["ua_key"]))
+    # UAs
+    for r0 in list(top_ua_rows)[: int(max_per_type)]:
+        ua_key = canonicalize_ua_key(str(r0.get("ua_key") or ""))
+        if not ua_key:
+            # old data / empty materialized key - skip silently
+            continue
+
         dk = f"ua|{ua_key}"
-        ua_items.append(
+        op = ops_by_dedupe_key.get(dk, "create")
+        if op == "exclude":
+            continue
+
+        d = _disc_common(r0)
+        if "distinct_ips" in r0:
+            d["di"] = int(r0.get("distinct_ips", 0))
+        if "distinct_uris" in r0:
+            d["dn"] = int(r0.get("distinct_uris", 0))
+
+        candidates.append(
             {
-                "target_type": "ua",
-                "target_value": ua_key,
-                "dedupe_key": dk,
-                "op": ops_by_dedupe_key.get(dk, "create"),
-                "discovery": dict(r),
-                "history": _with_stats(ua_key),
+                "t": "ua",
+                "tv": ua_key,
+                "dk": dk,
+                "o": _op_code(op),
+                "d": d,
+                "h": _hist(ua_key),
             }
         )
 
-    uri_items: List[Dict[str, Any]] = []
-    for r in top_uri_rows:
-        hk = str(r["host_key"])
-        u = str(r["uri"])
-        uri_key = canonicalize_uri_key(hk, u)
+    # URIs
+    for r0 in list(top_uri_rows)[: int(max_per_type)]:
+        host_key = str(r0.get("host_key") or "")
+        uri = str(r0.get("uri") or "")
+        uri_key = canonicalize_uri_key(host_key, uri)
+        if not uri_key.strip():
+            continue
+
         dk = f"uri|{uri_key}"
-        uri_items.append(
+        op = ops_by_dedupe_key.get(dk, "create")
+        if op == "exclude":
+            continue
+
+        d = _disc_common(r0)
+        if "distinct_ips" in r0:
+            d["di"] = int(r0.get("distinct_ips", 0))
+        if "distinct_uas" in r0:
+            d["du"] = int(r0.get("distinct_uas", 0))
+
+        candidates.append(
             {
-                "target_type": "uri",
-                "target_value": uri_key,
-                "dedupe_key": dk,
-                "op": ops_by_dedupe_key.get(dk, "create"),
-                "discovery": dict(r),
-                "history": _with_stats(uri_key),
+                "t": "uri",
+                "tv": uri_key,
+                "dk": dk,
+                "o": _op_code(op),
+                "d": d,
+                "h": _hist(uri_key),
             }
         )
 
-    # Bounded slices
-    ip_items = ip_items[: int(max_per_type)]
-    ua_items = ua_items[: int(max_per_type)]
-    uri_items = uri_items[: int(max_per_type)]
+    # Stable ordering: highest requests first (ties preserved by original order).
+    candidates.sort(key=lambda x: int(x.get("d", {}).get("r", 0)), reverse=True)
 
-    submission = {
-        "meta": {
-            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-            "pipe": str(ctx.get("pipe")),
-            "env_id": environment.get("id"),
-            "env_slug": environment.get("slug"),
-            "ch_schema": environment.get("ch_schema"),
-            "windows": {
-                "discovery": {
-                    "start_hour_utc": windows.discovery_start_utc.isoformat(),
-                    "end_hour_utc": windows.discovery_end_utc.isoformat(),
-                    "hours": int((windows.discovery_end_utc - windows.discovery_start_utc).total_seconds() // 3600),
-                },
-                "history": {
-                    "start_hour_utc": windows.history_start_utc.isoformat(),
-                    "end_hour_utc": windows.history_end_utc.isoformat(),
-                    "hours": int((windows.history_end_utc - windows.history_start_utc).total_seconds() // 3600),
-                },
+    submission: Dict[str, Any] = {
+        "v": 1,
+        "km": km,
+        "om": {"c":"create","u":"update"},
+        "m": {
+            "g": datetime.now(timezone.utc).isoformat(),
+            "p": str(ctx.get("pipe")),
+            "e": environment.get("id"),
+            "s": environment.get("slug"),
+            "ck": environment.get("ch_connect_key"),
+            "cs": environment.get("ch_schema"),
+            "w": {
+                "ds": windows.discovery_start_utc.isoformat(),
+                "de": windows.discovery_end_utc.isoformat(),
+                "dh": int((windows.discovery_end_utc - windows.discovery_start_utc).total_seconds() // 3600),
+                "hs": windows.history_start_utc.isoformat(),
+                "he": windows.history_end_utc.isoformat(),
+                "hh": int((windows.history_end_utc - windows.history_start_utc).total_seconds() // 3600),
             },
         },
-        "limits": {
-            "max_per_type": int(max_per_type),
-            "max_total": int(max_per_type) * 3,
+        "l": {
+            "n": int(max_per_type),
+            "t": int(max_per_type) * 3,
         },
-        "candidates": {
-            "ip": ip_items,
-            "ua": ua_items,
-            "uri": uri_items,
-        },
-        "notes": {
-            "ai_input_sources": ["hour_ip", "hour_ua", "hour_uri"],
-            "raw_forbidden": ["waf_raw", "waf_raw_readable"],
-            "ledger_dedupe_key": "target_type|target_value",
-        },
+        "c": candidates,
     }
     return submission
 
@@ -639,7 +776,7 @@ def build_candidates_submission(
 def write_submission_json(*, submission: Mapping[str, Any], output_path: str) -> None:
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(submission, f, indent=2, sort_keys=True)
+        json.dump(submission, f, ensure_ascii=False, separators=(',', ':'), sort_keys=False)
         f.write("\n")
 
 

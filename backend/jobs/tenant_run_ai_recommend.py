@@ -36,7 +36,7 @@ EXIT_FAILED = 2
 # =========================
 
 OUTPUT_DIR = "backend/jobs/scratch"
-OUTPUT_FILENAME = "candidates.json"
+OUTPUT_FILENAME = "candidates_ai.json"
 
 
 def generate_ai_candidates(log, ctx, environment) -> int:
