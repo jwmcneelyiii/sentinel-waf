@@ -178,7 +178,8 @@ def get_tenant_run_inputs() -> Dict[str, Any]: # values the tenant_run needs to 
         "run_mode": _env_str("TENANT_RUN_MODE", "manual"),
         "connect_key": _env_str("TENANT_RUN_CONNECT_KEY", ""),
         "schema": _env_str("TENANT_RUN_SCHEMA", ""),
-        "external_id" : get_tenant_run_external_id()
+        "external_id" : get_tenant_run_external_id(),
+        "write_candidates_file": True
     }
     return i
 

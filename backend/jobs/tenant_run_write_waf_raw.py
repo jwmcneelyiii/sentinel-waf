@@ -257,15 +257,35 @@ def _ch_client(*, ch_connect_key: str, database: str) -> ClickHouseClient:
     )
 
 
-def _normalize_country_code(cc: Optional[str]) -> Optional[str]:
+def _normalize_country_code(cc: str | None) -> str | None:
     if cc is None:
         return None
-    v = cc.strip().upper()
-    if not v:
+
+    cc = cc.strip()
+
+    # Common sentinels for "unknown / not provided"
+    if cc == "" or cc == "-" or cc.upper() in {"UNKNOWN", "N/A", "NULL"}:
         return None
-    if len(v) != 2:
-        raise AbortJobError(f"country_code must be 2 chars, got {cc!r}")
-    return v
+
+    cc = cc.upper()
+
+    # Some sources might send 3-char codes; decide if we want to map or drop.
+    # For now: drop anything not ISO-3166-1 alpha-2.
+    if len(cc) != 2:
+        return None  # was: raise AbortJobError(...)
+
+    # Optional: ensure A-Z only
+    if not ("A" <= cc[0] <= "Z" and "A" <= cc[1] <= "Z"):
+        return None
+
+    return cc
+
+
+    # Optional: ensure A-Z only
+    if not ("A" <= cc[0] <= "Z" and "A" <= cc[1] <= "Z"):
+        return None
+    
+    return cc
 
 
 def write_waf_raw(*, ch_connect_key: str, ch_schema: str, lines):
