@@ -264,8 +264,8 @@ def generate_ai_candidates(log, ctx, environment) -> int:
     - This function opens ONE MySQL connection using backend.lib.db.mysql_connect and passes it down.
     """
     inputs = get_tenant_run_inputs()
-    connect_key = inputs["connect_key"]
-    schema = inputs["schema"]
+    connect_key = environment["mysql_connect_key"]
+    schema = environment["mysql_schema"]
 
     env_id = environment.get("id")
     env_slug = environment.get("slug")
@@ -329,7 +329,7 @@ def run_ai_recommend(log, ctx, environment) -> int:
     # If you already have it in ctx / environment, pass that exact value here.
     persist_waf_recommendations(
         log,
-        connect_key=inputs['connect_key'],
+        connect_key=environment['mysql_connect_key'],
         schema=inputs['schema'], 
         obj=obj,
     )

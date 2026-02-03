@@ -81,7 +81,7 @@ def run_one_environment(log, ctx, environment):
 def run_tenant_job(log, ctx) -> int:
     log.info("tenant_job.start")
     inputs = var.get_tenant_run_inputs()
-    connect_key = inputs['connect_key']
+    connect_key = var.get_pipeline() # will not need to be split out and needs to be established pre-environment query here
     schema = inputs['schema']
     environments = get_environments(connect_key=connect_key, schema=schema)
     for env in environments:

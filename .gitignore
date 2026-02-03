@@ -21,3 +21,12 @@ backend/ops/ddl_spec.py
 **/scratch/ 
 # backend/scratch/
 
+# Terraform
+**/.terraform/*
+**/.terraform.lock.hcl
+**/terraform.tfstate
+**/terraform.tfstate.*
+**/crash.log
+**/*.tfvars
+
+

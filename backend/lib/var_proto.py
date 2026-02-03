@@ -80,21 +80,21 @@ def get_db_connect_map() -> dict:
             "host": "127.0.0.1",
             "port": 3307,
             "user": "admin",
-            "password": "xxxxxxxxx",
+            "password": "xxxxxxxx",
         },
         "stg": {
             "driver": "mysql+pymysql",
             "host": "stg-sw.db.internal",
             "port": 3306,
             "user": "admin",
-            "password": "xxxxxxxxx",
+            "password": "xxxxxxxx",
         },
         "prd": {
             "driver": "mysql+pymysql",
             "host": "prd-sw.db.internal",
             "port": 3306,
             "user": "admin",
-            "password": "xxxxxxxxx",
+            "password": "xxxxxxxx",
         },
     }
     return DB_CONNECT_MAP
@@ -179,9 +179,13 @@ def get_tenant_run_inputs() -> Dict[str, Any]: # values the tenant_run needs to 
         "connect_key": _env_str("TENANT_RUN_CONNECT_KEY", ""),
         "schema": _env_str("TENANT_RUN_SCHEMA", ""),
         "external_id" : get_tenant_run_external_id(),
-        "write_candidates_file": True
+        "write_candidates_file": True,
+        "bedrock_region": "us-west-2",
+        "bedrock_model_id": "anthropic.claude-3-5-sonnet-20240620-v1:0",
+        "bedrock_max_output_tokens": 1200,
+        "bedrock_temperature": 0.0,
     }
     return i
 
 def get_tenant_run_external_id() -> str:
-    return "xxxxxxxxxx"
+    return "xxxxxxxxxxxxx"

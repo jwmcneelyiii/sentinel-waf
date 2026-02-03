@@ -1,20 +1,41 @@
 import pymysql
 from urllib.parse import quote
 from backend.lib.var import get_db_connect, get_pipeline
+from backend.lib.errors import RetryableError, AbortJobError
 
 def mysql_connect(connect_key: str, schema: str):
 
     cfg = get_db_connect(connect_key)
 
-    return pymysql.connect(
-        host=cfg["host"],
-        port=cfg["port"],
-        user=cfg["user"],
-        password=cfg["password"],
-        database=schema,
-        autocommit=False,
-        charset="utf8mb4",
-    )
+    try:
+        return pymysql.connect(
+            host=cfg["host"],
+            port=cfg["port"],
+            user=cfg["user"],
+            password=cfg["password"],
+            database=schema,
+            autocommit=False,
+            charset="utf8mb4",
+        )
+    except pymysql.err.OperationalError as e:
+        # Network, auth, server down, wrong creds, etc.
+        raise AbortJobError(
+            f"MySQL connect failed "
+            f"(key={connect_key}, host={cfg['host']}, port={cfg['port']}, db={schema})"
+        ) from e
+
+    except pymysql.MySQLError as e:
+        # Other MySQL-level failures
+        raise AbortJobError(
+            f"MySQL error "
+            f"(key={connect_key}, db={schema}): {e.__class__.__name__}"
+        ) from e
+
+    except Exception as e:
+        # Unexpected (programming / environment)
+        raise AbortJobError(
+            f"Unexpected DB error (key={connect_key}, db={schema})"
+        ) from e
 
 def get_mysql_connect_global():
     connect_key = get_pipeline()
