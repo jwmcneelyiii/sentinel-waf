@@ -31,10 +31,10 @@ from urllib.request import Request, urlopen
 # CONFIG (edit these)
 # =========================
 
-CH_HOST = "127.0.0.1"
+CH_HOST = "dev-sw.ch.internal"
 CH_HTTP_PORT = 8123
-CH_USER = "sw"
-CH_PASSWORD = "sw"  # empty is fine for local
+CH_USER = "default"
+CH_PASSWORD = ""  # empty is fine for local
 CH_DATABASE = "t_env"  # tenant DB to migrate
 
 # Where migrations live, relative to THIS file
