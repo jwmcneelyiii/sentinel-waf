@@ -1,0 +1,223 @@
+[
+  {
+    "name": "Provision ClickHouse host (Ubuntu)",
+    "hosts": "clickhouse",
+    "become": true,
+    "vars": {
+      "swapfile_path": "/swapfile",
+      "swap_size_mb": 8192,
+
+      "data_mount_path": "/var/lib/clickhouse",
+      "data_fs_type": "ext4",
+      "ebs_device_candidates": ["/dev/nvme1n1", "/dev/xvdf", "/dev/sdf"],
+
+      "clickhouse_listen_host": "0.0.0.0",
+
+      "sysctl_settings": {
+        "vm.max_map_count": "262144",
+        "fs.file-max": "1048576"
+      },
+
+      "limits_nofile_soft": 1048576,
+      "limits_nofile_hard": 1048576
+    },
+    "pre_tasks": [
+      {
+        "name": "Update apt cache",
+        "ansible.builtin.apt": {
+          "update_cache": true,
+          "cache_valid_time": 3600
+        }
+      }
+    ],
+    "tasks": [
+      {
+        "name": "Install base packages",
+        "ansible.builtin.apt": {
+          "name": ["ca-certificates", "curl", "gnupg", "lsb-release", "jq", "vim"],
+          "state": "present"
+        }
+      },
+
+      {
+        "name": "Create swapfile if missing",
+        "ansible.builtin.shell": "set -euo pipefail; if [ ! -f \"{{ swapfile_path }}\" ]; then sudo fallocate -l {{ swap_size_mb }}M \"{{ swapfile_path }}\"; sudo chmod 600 \"{{ swapfile_path }}\"; sudo mkswap \"{{ swapfile_path }}\"; fi",
+        "args": { "executable": "/bin/bash" },
+        "changed_when": false
+      },
+      {
+        "name": "Ensure swap is enabled",
+        "ansible.builtin.command": "swapon --show",
+        "register": "swap_show",
+        "changed_when": false
+      },
+      {
+        "name": "Turn swap on if not enabled",
+        "ansible.builtin.command": "swapon {{ swapfile_path }}",
+        "when": "swap_show.stdout is not search(swapfile_path)"
+      },
+      {
+        "name": "Persist swap in /etc/fstab",
+        "ansible.builtin.lineinfile": {
+          "path": "/etc/fstab",
+          "line": "{{ swapfile_path }} none swap sw 0 0",
+          "create": true,
+          "state": "present"
+        }
+      },
+
+      {
+        "name": "Apply sysctl settings (runtime + persist)",
+        "ansible.posix.sysctl": {
+          "name": "{{ item.key }}",
+          "value": "{{ item.value }}",
+          "state": "present",
+          "reload": true
+        },
+        "loop": "{{ sysctl_settings | dict2items }}"
+      },
+
+      {
+        "name": "Set nofile limits for clickhouse user",
+        "ansible.builtin.copy": {
+          "dest": "/etc/security/limits.d/99-clickhouse.conf",
+          "owner": "root",
+          "group": "root",
+          "mode": "0644",
+          "content": "clickhouse soft nofile {{ limits_nofile_soft }}\nclickhouse hard nofile {{ limits_nofile_hard }}\n"
+        }
+      },
+
+      {
+        "name": "Disable Transparent Huge Pages (THP) via systemd service",
+        "ansible.builtin.copy": {
+          "dest": "/etc/systemd/system/disable-thp.service",
+          "owner": "root",
+          "group": "root",
+          "mode": "0644",
+          "content": "[Unit]\nDescription=Disable Transparent Huge Pages (THP)\nAfter=network.target\n\n[Service]\nType=oneshot\nExecStart=/bin/sh -c 'echo never > /sys/kernel/mm/transparent_hugepage/enabled || true; echo never > /sys/kernel/mm/transparent_hugepage/defrag || true'\nRemainAfterExit=yes\n\n[Install]\nWantedBy=multi-user.target\n"
+        }
+      },
+      {
+        "name": "Enable and start disable-thp service",
+        "ansible.builtin.systemd": {
+          "name": "disable-thp.service",
+          "enabled": true,
+          "state": "started",
+          "daemon_reload": true
+        }
+      },
+      {
+        "name": "Add ClickHouse repository key",
+        "become": true,
+        "shell": "set -euo pipefail; install -d -m 0755 /usr/share/keyrings; curl -fsSL 'https://packages.clickhouse.com/rpm/lts/repodata/repomd.xml.key' | gpg --dearmor --batch --yes --no-tty -o /usr/share/keyrings/clickhouse-keyring.gpg; chmod 0644 /usr/share/keyrings/clickhouse-keyring.gpg",
+        "args": {
+            "creates": "/usr/share/keyrings/clickhouse-keyring.gpg"
+        }
+      },
+      {
+        "name": "Add ClickHouse apt repo",
+        "ansible.builtin.shell": "set -euo pipefail; echo \"deb [signed-by=/usr/share/keyrings/clickhouse-keyring.gpg] https://packages.clickhouse.com/deb stable main\" > /etc/apt/sources.list.d/clickhouse.list",
+        "args": { "executable": "/bin/bash" }
+      },
+      {
+        "name": "Install ClickHouse server + client",
+        "ansible.builtin.apt": {
+          "name": ["clickhouse-server", "clickhouse-client"],
+          "state": "present",
+          "update_cache": true
+        }
+      },
+
+      {
+        "name": "Stop ClickHouse before mounting data volume",
+        "ansible.builtin.service": {
+          "name": "clickhouse-server",
+          "state": "stopped",
+          "enabled": true
+        }
+      },
+
+      {
+        "name": "Pick the attached EBS device (first candidate block device that exists)",
+        "ansible.builtin.shell": "set -euo pipefail; for d in {{ ebs_device_candidates | join(' ') }}; do if [ -b \"$d\" ]; then echo \"$d\"; exit 0; fi; done; echo \"NO_DEVICE\"; exit 2",
+        "args": { "executable": "/bin/bash" },
+        "register": "ebs_device_pick",
+        "changed_when": false
+      },
+      {
+        "name": "Fail if no EBS device was found",
+        "ansible.builtin.fail": {
+          "msg": "No EBS data device found. Checked: {{ ebs_device_candidates }}"
+        },
+        "when": "ebs_device_pick.stdout == 'NO_DEVICE'"
+      },
+
+      {
+        "name": "Create filesystem on EBS volume if missing",
+        "community.general.filesystem": {
+          "fstype": "{{ data_fs_type }}",
+          "dev": "{{ ebs_device_pick.stdout }}"
+        }
+      },
+      {
+        "name": "Ensure ClickHouse data mount path exists",
+        "ansible.builtin.file": {
+          "path": "{{ data_mount_path }}",
+          "state": "directory",
+          "owner": "clickhouse",
+          "group": "clickhouse",
+          "mode": "0755"
+        }
+      },
+      {
+        "name": "Mount the EBS volume to ClickHouse data directory (persist in /etc/fstab)",
+        "ansible.builtin.mount": {
+          "path": "{{ data_mount_path }}",
+          "src": "{{ ebs_device_pick.stdout }}",
+          "fstype": "{{ data_fs_type }}",
+          "opts": "defaults,nofail",
+          "state": "mounted"
+        }
+      },
+
+      {
+        "name": "Configure ClickHouse listen_host",
+        "ansible.builtin.copy": {
+          "dest": "/etc/clickhouse-server/config.d/10-listen.xml",
+          "owner": "root",
+          "group": "root",
+          "mode": "0644",
+          "content": "<clickhouse>\n  <listen_host>{{ clickhouse_listen_host }}</listen_host>\n</clickhouse>\n"
+        }
+      },
+      {
+        "name": "Ensure ClickHouse data directory ownership",
+        "become": true,
+        "shell": "mkdir -p /var/lib/clickhouse && chown -R clickhouse:clickhouse /var/lib/clickhouse && chmod 0750 /var/lib/clickhouse"
+      },
+      {
+        "name": "Start ClickHouse",
+        "ansible.builtin.service": {
+          "name": "clickhouse-server",
+          "state": "started",
+          "enabled": true
+        }
+      },
+
+      {
+        "name": "Quick health check",
+        "ansible.builtin.shell": "set -euo pipefail; clickhouse-client --query 'SELECT version()'",
+        "args": { "executable": "/bin/bash" },
+        "register": "ch_version",
+        "changed_when": false
+      },
+      {
+        "name": "Show ClickHouse version",
+        "ansible.builtin.debug": {
+          "msg": "ClickHouse version: {{ ch_version.stdout }}"
+        }
+      }
+    ]
+  }
+]

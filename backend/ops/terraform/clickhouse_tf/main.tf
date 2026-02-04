@@ -50,6 +50,13 @@ resource "aws_instance" "clickhouse" {
   key_name               = var.key_name
   user_data              = local.user_data
 
+  root_block_device {
+    volume_size = 64
+    volume_type = "gp3"
+    delete_on_termination = true
+  }
+
+
   metadata_options {
     http_tokens = "required"
   }
