@@ -407,3 +407,7 @@ BEHAVIORAL SIGNALS LOW RISK - high IP diversity, browser-like UA entropy, normal
 LEDGER - dedupe_key = target_type|target_value. System decides create|update|exclude. AI proposes only.
 GUARANTEES - bounded input, bounded output, token efficient, schema stable, auditable, reversible, human review required.
 CONSTRAINTS - deterministic JSON only, no extra fields, no schema drift, no assumptions beyond input.
+
+TODO - don't forget this:
+- skip Bedrock on zero candidates
+- enforce ExternalId presence

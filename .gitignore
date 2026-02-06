@@ -15,7 +15,7 @@ __pycache__/
 .DS_Store
 
 # SentinelWAF
-backend/lib/var.py
+# backend/lib/var.py
 backend/ops/ddl_spec.py
 # Ignore all scratch directories
 **/scratch/ 

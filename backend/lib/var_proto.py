@@ -77,24 +77,24 @@ def get_db_connect_map() -> dict:
     DB_CONNECT_MAP = {
         "dev": {
             "driver": "mysql+pymysql",
-            "host": "127.0.0.1",
-            "port": 3307,
+            "host": "dev-sw.db.internal",
+            "port": 3306,
             "user": "admin",
-            "password": "xxxxxxxx",
+            "password": "fakepassword",
         },
         "stg": {
             "driver": "mysql+pymysql",
             "host": "stg-sw.db.internal",
             "port": 3306,
             "user": "admin",
-            "password": "xxxxxxxx",
+            "password": "fakepassword",
         },
         "prd": {
             "driver": "mysql+pymysql",
             "host": "prd-sw.db.internal",
             "port": 3306,
             "user": "admin",
-            "password": "xxxxxxxx",
+            "password": "fakepassword",
         },
     }
     return DB_CONNECT_MAP
@@ -113,10 +113,10 @@ def get_db_connect(connect_key: str) -> dict:          # common: narrow
 def get_ch_connect_map(connect_key):
     CH_CONNECT_MAP = {
         'dev': {
-            'host': '127.0.0.1',
+            'host': '172.31.32.250',
             'port': '9000',
-            'user': 'sw',
-            'password': 'sw'
+            'user': 'default',
+            'password': ''
         },
         'stg': {
             'host': '',
@@ -188,4 +188,4 @@ def get_tenant_run_inputs() -> Dict[str, Any]: # values the tenant_run needs to 
     return i
 
 def get_tenant_run_external_id() -> str:
-    return "xxxxxxxxxxxxx"
+    return "biglongsecretstring!@#$%^&*()1234567890"
