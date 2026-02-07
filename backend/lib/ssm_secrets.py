@@ -45,7 +45,7 @@ def _name(pipe: str, key: str) -> str:
     k = (key or "").strip().lstrip("/")
     if not k:
         raise ValueError("SSM key is empty")
-    return f"{p}/{k}"
+    return f"/{p}/{k}"
 
 
 def _get_secure(pipe: str, key: str, *, required: bool = True) -> str:
@@ -66,6 +66,7 @@ def _get_secure(pipe: str, key: str, *, required: bool = True) -> str:
             value = ""
 
         _CACHE[name] = value
+        print(f"ssm param value: {value}")
         return value
 
     except ClientError as e:
@@ -96,11 +97,6 @@ def _get_secure(pipe: str, key: str, *, required: bool = True) -> str:
 def get_mysql_pw(pipe: str) -> str:
     # Required: {pipe}/mysql/password
     return _get_secure(pipe, "mysql/password", required=True)
-
-
-def get_external_id(pipe: str) -> str:
-    # Required: {pipe}/tenant_run/external_id
-    return _get_secure(pipe, "tenant_run/external_id", required=True)
 
 
 def get_ch_pw(pipe: str, *, required: bool = False) -> str:

@@ -3,7 +3,7 @@ global variables for Sentinel WAF.
 """
 import os
 from typing import Any, Dict, Optional
-from ssm_secrets import get_ch_pw, get_mysql_pw, get_external_id
+from backend.lib.ssm_secrets import get_ch_pw, get_mysql_pw
 
 
 ####################
@@ -96,6 +96,7 @@ def get_db_connect_map() -> dict:
             "password": get_mysql_pw(pipe=pipe),
         },
     }
+    
     return DB_CONNECT_MAP
     
     
