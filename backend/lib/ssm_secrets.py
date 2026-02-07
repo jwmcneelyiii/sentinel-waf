@@ -66,7 +66,6 @@ def _get_secure(pipe: str, key: str, *, required: bool = True) -> str:
             value = ""
 
         _CACHE[name] = value
-        print(f"ssm param value: {value}")
         return value
 
     except ClientError as e:
