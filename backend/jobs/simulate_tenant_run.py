@@ -20,8 +20,8 @@ TENANT_ID = "3"
 JOB_TYPE = "ingest"
 JOB_ID = "5"
 RUN_MODE = "manual"
-# CONNECT_KEY = 'dev'
 SCHEMA = 't_env'
+# CONNECT_KEY = 'dev'
 # ClickHouse (server-level; not per-tenant/per-env)
 # CH_CONNECT_KEY = 'dev'
 # CH_HOST = "localhost"
@@ -36,13 +36,13 @@ SCHEMA = 't_env'
 # Env injection
 # -----------------------
 
-os.environ["TENANT_RUN_PIPE"] = PIPE
+os.environ["PIPE"] = PIPE
 os.environ["TENANT_RUN_TENANT_ID"] = TENANT_ID
 os.environ["TENANT_RUN_JOB_TYPE"] = JOB_TYPE
 os.environ["TENANT_RUN_JOB_ID"] = JOB_ID
 os.environ["TENANT_RUN_RUN_MODE"] = RUN_MODE
-# os.environ["TENANT_RUN_CONNECT_KEY"] = CONNECT_KEY #comes from the t_nnn.environments table
 os.environ["TENANT_RUN_SCHEMA"] = SCHEMA
+# os.environ["TENANT_RUN_CONNECT_KEY"] = CONNECT_KEY #comes from the t_nnn.environments table
 # os.environ["CH_CONNECT_KEY"] = CH_CONNECT_KEY #comes from the t_nnn.environments table
 
 # os.environ["CH_HOST"] = CH_HOST

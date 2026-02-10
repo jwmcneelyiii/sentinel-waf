@@ -2,7 +2,7 @@
 global variables for Sentinel WAF.
 """
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, List
 from backend.lib.ssm_secrets import get_ch_pw, get_mysql_pw
 
 
@@ -16,6 +16,16 @@ def _env_str(name: str, default: str = "") -> str:
 def _env_int(name: str) -> Optional[int]:
     v = _env_str(name, "")
     return int(v) if v else None
+
+def _env_list_csv(name: str) -> List[str]:
+    # Crash if missing (KeyError), since you want that behavior.
+    raw = os.environ[name]
+    return [s.strip() for s in raw.split(",") if s.strip()]
+
+
+def _env_bool(name: str, default: str = "0") -> bool:
+    val = os.environ.get(name, default).strip().lower()
+    return val in {"1", "true", "yes", "y"}
 
 # pipeline / identity
 def get_pipeline() -> str:
@@ -167,8 +177,10 @@ def get_ch_settings(connect_key):
     return CH_SETTINGS[connect_key]
 
 ####################
-# tenant_run variables, retrieved from OS environment variables
+# variables retrieved from OS environment variables
 ####################
+def get_pipeline():
+    return _env_str("PIPE", "")
 
 def get_tenant_run_inputs() -> Dict[str, Any]: # values the tenant_run needs to operate; not meant to be logged
     i = {
@@ -179,7 +191,7 @@ def get_tenant_run_inputs() -> Dict[str, Any]: # values the tenant_run needs to 
         "run_mode": _env_str("TENANT_RUN_MODE", "manual"),
         "connect_key": _env_str("TENANT_RUN_CONNECT_KEY", ""),
         "schema": _env_str("TENANT_RUN_SCHEMA", ""),
-        "external_id" : get_tenant_run_external_id(),
+        "external_id" : get_pipeline(),
         "write_candidates_file": True,
         "bedrock_region": "us-west-2",
         "bedrock_model_id": "anthropic.claude-3-5-sonnet-20240620-v1:0",
@@ -188,6 +200,26 @@ def get_tenant_run_inputs() -> Dict[str, Any]: # values the tenant_run needs to 
     }
     return i
 
-def get_tenant_run_external_id() -> str:
-    pipe = get_pipeline()
-    return get_external_id(pipe=pipe)
+def get_tenant_scheduler_inputs() -> Dict[str, object]:
+    """
+    Scheduler-only runtime inputs (ECS/Fargate launch config).
+    Canonical source: ECS Task Definition env vars for tenant_scheduler.
+
+    Expected env vars:
+      - ECS_CLUSTER
+      - TENANT_RUN_TASK_DEFINITION
+      - TENANT_RUN_CONTAINER_NAME
+      - TENANT_RUN_SUBNET_IDS           (comma-separated)
+      - TENANT_RUN_SECURITY_GROUP_IDS   (comma-separated)
+      - TENANT_RUN_ASSIGN_PUBLIC_IP     ("1"/"true" enables; default false)
+    """
+    return {
+        "ecs_cluster": os.environ["ECS_CLUSTER"],
+        "tenant_run_task_definition": os.environ["TENANT_RUN_TASK_DEFINITION"],
+        "tenant_run_container_name": os.environ["TENANT_RUN_CONTAINER_NAME"],
+        "tenant_run_subnet_ids": _env_list_csv("TENANT_RUN_SUBNET_IDS"),
+        "tenant_run_security_group_ids": _env_list_csv("TENANT_RUN_SECURITY_GROUP_IDS"),
+        "tenant_run_assign_public_ip": _env_bool("TENANT_RUN_ASSIGN_PUBLIC_IP", default="0"),
+    }
+
+

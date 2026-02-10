@@ -20,6 +20,8 @@ backend/ops/ddl_spec.py
 # Ignore all scratch directories
 **/scratch/ 
 # backend/scratch/
+# Ignore all secrets directories
+**/secrets/
 
 # Terraform
 **/.terraform/*

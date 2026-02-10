@@ -408,6 +408,10 @@ LEDGER - dedupe_key = target_type|target_value. System decides create|update|exc
 GUARANTEES - bounded input, bounded output, token efficient, schema stable, auditable, reversible, human review required.
 CONSTRAINTS - deterministic JSON only, no extra fields, no schema drift, no assumptions beyond input.
 
+EXECUTION MODEL: 
+tenant_scheduler always launches tenant_run via ECS Fargate run_task. No Lambda execution path exists. No launch-mode branching.
+
 TODO - don't forget this:
 - skip Bedrock on zero candidates
 - enforce ExternalId presence
+- fine tune the docker image size - deal with poetry bloat

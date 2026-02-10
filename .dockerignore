@@ -1,0 +1,51 @@
+# Ignore everything by default
+*
+
+# Allow core project files
+!backend/
+!pyproject.toml
+!poetry.lock
+!Dockerfile
+
+# Now exclude unwanted backend subtrees
+backend/alembic/
+backend/app/
+backend/migrations_tutorial/
+backend/ops/
+backend/scratch/
+backend/tests/
+backend/clickhouse/
+
+# Python cache and temp files
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.pytest_cache/
+**/.pytest_cache/**
+
+# venv helper files
+**/.venv/
+**/.venv/**
+
+# vs code files
+**/.vscode/
+**/.vscode/**
+
+
+# Logs
+*.log
+
+# VCS
+.git
+.gitignore
+
+# OS junk
+.DS_Store
+
+# scratch directories
+**/scratch/
+**/scratch/**
+
+# other
+deploy_docker.sh

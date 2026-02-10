@@ -28,16 +28,13 @@ from backend.lib.runner import run_job, EXIT_OK
 from backend.lib.logging import BoundLogger
 from backend.lib.db import get_mysql_connect_global
 from backend.lib.errors import AbortJobError, RetryableError
-from backend.lib.var import get_pipeline
+from backend.lib.var import get_pipeline, get_tenant_scheduler_inputs
 
 # =============================================================================
 # CONFIG (edit here; no CLI args)
 # =============================================================================
 
 DRY_RUN = True
-
-# "lambda" | "ecs"
-LAUNCH_MODE = "lambda"
 
 # Tenant considered "due" if now is within this many seconds AFTER the prior scheduled tick.
 CRON_GRACE_SECONDS = 90
@@ -49,6 +46,18 @@ JOB_TYPE = "tenant_run"
 # Default behavior: connect_key == ctx["pipe"] (pipeline).
 CONNECT_KEY_OVERRIDE: str | None = None
 
+# =============================================================================
+# ECS / FARGATE CONFIG (edit here; no CLI args)
+# =============================================================================
+
+ECS_CLUSTER = "REPLACE_ME"          # e.g. "sw-prd" or "sentinelwaf-prd"
+TASK_DEFINITION = "REPLACE_ME"      # e.g. "tenant-run-prd" (or full family:revision)
+CONTAINER_NAME = "REPLACE_ME"       # container name inside the task definition
+
+SUBNET_IDS = ["REPLACE_ME"]         # private subnets
+SECURITY_GROUP_IDS = ["REPLACE_ME"] # sg for the task ENI
+ASSIGN_PUBLIC_IP = False            # usually False in private subnets
+
 
 # =============================================================================
 # SQL
@@ -59,7 +68,8 @@ SELECT
   id,
   tenant_slug,
   schema_name,
-  schedule_cron
+  schedule_cron,
+  externalID
 FROM g_sw.tenants
 WHERE is_active = 1
   AND schedule_cron IS NOT NULL
@@ -77,6 +87,7 @@ class TenantRow:
     tenant_slug: str
     schema_name: str
     schedule_cron: str
+    externalID: str
 
 
 # =============================================================================
@@ -112,13 +123,14 @@ def load_active_tenants(log: BoundLogger, conn) -> List[TenantRow]:
     out: List[TenantRow] = []
     with conn.cursor() as cur:
         cur.execute(SQL_SELECT_ACTIVE_TENANTS)
-        for (tenant_id, tenant_slug, schema_name, schedule_cron) in cur.fetchall():
+        for (tenant_id, tenant_slug, schema_name, schedule_cron, externalID) in cur.fetchall():
             out.append(
                 TenantRow(
                     tenant_id=int(tenant_id),
                     tenant_slug=str(tenant_slug),
                     schema_name=str(schema_name),
                     schedule_cron=str(schedule_cron),
+                    externalID=str(externalID)
                 )
             )
     log.info("scheduler.tenants.loaded", count=len(out))
@@ -146,9 +158,9 @@ def build_tenant_run_env(
         "TENANT_RUN_TENANT_ID": str(tenant.tenant_id),
         "TENANT_RUN_JOB_TYPE": JOB_TYPE,
         "TENANT_RUN_JOB_ID": str(job_id),
-        "TENANT_RUN_MODE": LAUNCH_MODE,
         # "TENANT_RUN_CONNECT_KEY": connect_key,
         "TENANT_RUN_SCHEMA": tenant.schema_name,
+        "TENANT_RUN_EXTERNALID": tenant.externalID
     }
 
 
@@ -158,59 +170,83 @@ def build_tenant_run_env(
 
 
 
-def launch_worker_lambda(log: BoundLogger, *, function_name: str, env: Dict[str, str]) -> None:
+def launch_worker(
+    log: BoundLogger,
+    *,
+    tenant: TenantRow,
+    pipe: str,
+    env: Dict[str, str],
+    sched: Dict[str, object],
+) -> None:
     if DRY_RUN:
         log.info(
-            "DRY_RUN.lambda.invoke",
-            function=function_name,
+            "DRY_RUN.ecs.run_task",
+            cluster=ECS_CLUSTER,
+            task_definition=TASK_DEFINITION,
             tenant_id=env.get("TENANT_RUN_TENANT_ID"),
             tenant_schema=env.get("TENANT_RUN_SCHEMA"),
             env_keys=sorted(env.keys()),
         )
         return
 
-    client = boto3.client("lambda")
-    payload = json.dumps(env).encode("utf-8")
+    client = boto3.client("ecs")
+
+    overrides = {
+        "containerOverrides": [
+            {
+                "name": CONTAINER_NAME,
+                "environment": [{"name": k, "value": v} for (k, v) in env.items()],
+            }
+        ]
+    }
 
     log.info(
         "tenant_run.launch.begin",
-        mode="lambda",
-        function=function_name,
+        mode="ecs",
+        cluster=ECS_CLUSTER,
+        task_definition=TASK_DEFINITION,
         tenant_id=env.get("TENANT_RUN_TENANT_ID"),
     )
 
-    client.invoke(
-        FunctionName=function_name,
-        InvocationType="Event",  # async
-        Payload=payload,
+    resp = client.run_task(
+        cluster=sched["ecs_cluster"],
+        taskDefinition=sched["tenant_run_task_definition"],
+        launchType="FARGATE",
+        count=1,
+        networkConfiguration={
+            "awsvpcConfiguration": {
+                "subnets": sched["tenant_run_subnet_ids"],
+                "securityGroups": sched["tenant_run_security_group_ids"],
+                "assignPublicIp": "DISABLED",
+            }
+        },
+        overrides={
+            "containerOverrides": [
+                {
+                    "name": sched["tenant_run_container_name"],
+                    "environment": [{"name": k, "value": v} for (k, v) in env.items()],
+                }
+            ]
+        },
     )
 
+
+    failures = resp.get("failures") or []
+    if failures:
+        raise AbortJobError(f"ECS run_task failures: {failures!r}")
+
+    tasks = resp.get("tasks") or []
+    if not tasks:
+        raise AbortJobError("ECS run_task returned no tasks and no failures")
+
+    task_arn = tasks[0].get("taskArn")
     log.info(
         "tenant_run.launch.sent",
-        mode="lambda",
-        function=function_name,
+        mode="ecs",
         tenant_id=env.get("TENANT_RUN_TENANT_ID"),
+        task_arn=task_arn,
     )
 
-def launch_worker_ecs(log: BoundLogger, *, function_name: str, env: Dict[str, str]) -> None:
-    # Placeholder for future ECS RunTask support (intentionally stubbed).
-    log.info(
-        "tenant_run.launch.ecs_unimplemented",
-        tenant_id=env.get("TENANT_RUN_TENANT_ID"),
-        function=function_name,
-        message="ECS launch support not implemented yet",
-    )
-
-
-def launch_worker(log: BoundLogger, *, tenant: TenantRow, pipe: str, env: Dict[str, str]) -> None:
-    fn = f"{tenant.tenant_slug}-tenant-run-{pipe}"
-    if LAUNCH_MODE == "lambda":
-        launch_worker_lambda(log, function_name=fn, env=env)
-        return
-    if LAUNCH_MODE == "ecs":
-        launch_worker_ecs(log, function_name=fn, env=env)
-        return
-    raise AbortJobError(f"Unknown LAUNCH_MODE={LAUNCH_MODE!r}")
 
 
 # =============================================================================
@@ -221,6 +257,7 @@ def launch_worker(log: BoundLogger, *, tenant: TenantRow, pipe: str, env: Dict[s
 def scheduler_job(log: BoundLogger, ctx: Dict[str, Any]) -> int:
     now_utc = datetime.now(timezone.utc)
     pipe = get_pipeline()
+    sched = get_tenant_scheduler_inputs()
     conn = get_mysql_connect_global()
 
 
@@ -247,7 +284,7 @@ def scheduler_job(log: BoundLogger, ctx: Dict[str, Any]) -> int:
                 scheduled_for_utc=prev_due,
             )
 
-            launch_worker(log, tenant=tenant, pipe=pipe, env=env)
+            launch_worker(log, tenant=tenant, pipe=pipe, env=env, sched=sched)
             launches_sent += 1
 
         # "Hero" summary line for the scheduler run. run_id is already in log context,
@@ -258,7 +295,6 @@ def scheduler_job(log: BoundLogger, ctx: Dict[str, Any]) -> int:
             tenants_seen=tenants_seen,
             tenants_due=tenants_due,
             launches_sent=launches_sent,
-            launch_mode=LAUNCH_MODE,
             dry_run=DRY_RUN,
             pipe=pipe,
             # connect_key=connect_key,

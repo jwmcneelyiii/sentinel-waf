@@ -1,14 +1,4 @@
-# tools/run_tenant_run_local.py
-"""
-TEMPORARY local launcher.
-
-- Sets env vars from static config
-- Calls tenant_scheduler.main()
-- Will be deleted once tenant_scheduler is launched by aws cron thing with lambda
-"""
-
 import os
-from backend.jobs import tenant_scheduler
 
 
 # -----------------------
@@ -16,21 +6,29 @@ from backend.jobs import tenant_scheduler
 # -----------------------
 
 PIPE = "dev"
-JOB_TYPE = "scheduler"
-RUN_MODE = "manual"
-# CONNECT_KEY = 'dev' # not needed; for global schema, derived from pipe
-# SCHEMA = 'g_sw' # not needed; for global schema, derived from pipe
+
+ECS_CLUSTER = "ingest-dev"
+TENANT_RUN_TASK_DEFINITION = "ingest-tenant-run-dev"
+TENANT_RUN_CONTAINER_NAME = "ingest"
+TENANT_RUN_SUBNET_IDS = "subnet-09bb5c7ce5e749add,subnet-0c6dd7f333f9894a3,subnet-0bb19cb9a93ebb987,subnet-06012ebc630a2d3d7"
+TENANT_RUN_SECURITY_GROUP_IDS = "sg-0c5e4b93639441148,sg-04ff90e893af5d885"
+TENANT_RUN_ASSIGN_PUBLIC_IP = "0"
 
 
 # -----------------------
 # Env injection
 # -----------------------
 
-os.environ["TENANT_RUN_PIPE"] = PIPE
-os.environ["TENANT_RUN_JOB_TYPE"] = JOB_TYPE
-os.environ["TENANT_RUN_RUN_MODE"] = RUN_MODE
-# os.environ["TENANT_RUN_CONNECT_KEY"] = CONNECT_KEY # not needed; for global schema, derived from pipe
-# os.environ["TENANT_RUN_SCHEMA"] = SCHEMA # not needed; for global schema, derived from pipe
+os.environ["PIPE"] = PIPE
+
+os.environ["ECS_CLUSTER"] = ECS_CLUSTER
+os.environ["TENANT_RUN_TASK_DEFINITION"] = TENANT_RUN_TASK_DEFINITION
+os.environ["TENANT_RUN_CONTAINER_NAME"] = TENANT_RUN_CONTAINER_NAME
+os.environ["TENANT_RUN_SUBNET_IDS"] = TENANT_RUN_SUBNET_IDS
+os.environ["TENANT_RUN_SECURITY_GROUP_IDS"] = TENANT_RUN_SECURITY_GROUP_IDS
+os.environ["TENANT_RUN_ASSIGN_PUBLIC_IP"] = TENANT_RUN_ASSIGN_PUBLIC_IP
+
+from backend.jobs import tenant_scheduler
 
 if __name__ == "__main__":
     raise SystemExit(tenant_scheduler.main())
