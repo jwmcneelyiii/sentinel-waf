@@ -9,8 +9,9 @@ resource "aws_ecs_task_definition" "tenant_run" {
   network_mode             = "awsvpc"
   cpu                      = "512"
   memory                   = "1024"
-  execution_role_arn       = var.task_execution_role_arn
-  task_role_arn            = var.task_role_arn
+  execution_role_arn = aws_iam_role.sentinelwaf_jobs_execution.arn
+  task_role_arn      = aws_iam_role.sentinelwaf_jobs_task.arn
+
 
   container_definitions = jsonencode([
     {
@@ -39,8 +40,9 @@ resource "aws_ecs_task_definition" "tenant_scheduler" {
   network_mode             = "awsvpc"
   cpu                      = "256"
   memory                   = "512"
-  execution_role_arn       = var.task_execution_role_arn
-  task_role_arn            = var.task_role_arn
+  execution_role_arn       = aws_iam_role.sentinelwaf_jobs_execution.arn
+  task_role_arn            = aws_iam_role.sentinelwaf_jobs_task.arn
+
 
   container_definitions = jsonencode([
     {

@@ -34,7 +34,7 @@ from backend.lib.var import get_pipeline, get_tenant_scheduler_inputs
 # CONFIG (edit here; no CLI args)
 # =============================================================================
 
-DRY_RUN = True
+DRY_RUN = False
 
 # Tenant considered "due" if now is within this many seconds AFTER the prior scheduled tick.
 CRON_GRACE_SECONDS = 90
@@ -42,22 +42,11 @@ CRON_GRACE_SECONDS = 90
 # tenant_run env-var contract fields
 JOB_TYPE = "tenant_run"
 
-# Optional runner override: if set, overrides connect_key used for global DB.
-# Default behavior: connect_key == ctx["pipe"] (pipeline).
-CONNECT_KEY_OVERRIDE: str | None = None
-
 # =============================================================================
 # ECS / FARGATE CONFIG (edit here; no CLI args)
 # =============================================================================
 
-ECS_CLUSTER = "REPLACE_ME"          # e.g. "sw-prd" or "sentinelwaf-prd"
-TASK_DEFINITION = "REPLACE_ME"      # e.g. "tenant-run-prd" (or full family:revision)
 CONTAINER_NAME = "REPLACE_ME"       # container name inside the task definition
-
-SUBNET_IDS = ["REPLACE_ME"]         # private subnets
-SECURITY_GROUP_IDS = ["REPLACE_ME"] # sg for the task ENI
-ASSIGN_PUBLIC_IP = False            # usually False in private subnets
-
 
 # =============================================================================
 # SQL
@@ -181,8 +170,8 @@ def launch_worker(
     if DRY_RUN:
         log.info(
             "DRY_RUN.ecs.run_task",
-            cluster=ECS_CLUSTER,
-            task_definition=TASK_DEFINITION,
+            cluster=sched['ecs_cluster'],
+            task_definition=sched['tenant_run_task_definition'],
             tenant_id=env.get("TENANT_RUN_TENANT_ID"),
             tenant_schema=env.get("TENANT_RUN_SCHEMA"),
             env_keys=sorted(env.keys()),
@@ -203,8 +192,8 @@ def launch_worker(
     log.info(
         "tenant_run.launch.begin",
         mode="ecs",
-        cluster=ECS_CLUSTER,
-        task_definition=TASK_DEFINITION,
+        cluster=sched['ecs_cluster'],
+        task_definition=sched['tenant_run_task_definition'],
         tenant_id=env.get("TENANT_RUN_TENANT_ID"),
     )
 
@@ -316,11 +305,6 @@ def scheduler_job(log: BoundLogger, ctx: Dict[str, Any]) -> int:
 def main() -> int:
     # Only provide overrides. run_job validates against var.get_runner_defaults().
     runner: Dict[str, Any] = {"service": "tenant_scheduler"}
-
-    # DO NOT set pipe here; let defaults (get_pipeline()) determine it.
-    # Only set connect_key if explicitly desired.
-    # if CONNECT_KEY_OVERRIDE is not None:
-    #     runner["connect_key"] = CONNECT_KEY_OVERRIDE
 
     return int(run_job(runner=runner, job_fn=scheduler_job))
 
