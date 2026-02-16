@@ -1,6 +1,6 @@
 resource "aws_cloudwatch_log_group" "ingest_jobs" {
   name              = var.log_group_name
-  retention_in_days = 30
+  retention_in_days = 7
 }
 
 resource "aws_ecs_task_definition" "tenant_run" {
